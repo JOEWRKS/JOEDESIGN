@@ -20,8 +20,9 @@
 //       same or a higher level; and technical checks (tests, type check, build, lint,
 //       validators). Either is read by R3 again when the sentence names a design check
 //       (spacing, overflow, S1 ...).
-//   R4 a fix whose list line says `changed` is not named in the report's 해결 (resolved)
-//       line; an unconfirmed fix belongs under 남은 문제 (remaining)
+//   R4  a fix whose list line says `changed` is not called resolved, done or closed (해결,
+//       완료, 고쳤다, resolved, closed ...) in a sentence outside the list that names it; an
+//       unconfirmed fix is stated as remaining work (2.1.0: read by words, not by a report slot)
 //   R5  a report that says it moved, overlapped, hid or merged an existing element
 //       carries `before: element | content shown | route` and `after: ...` lines for
 //       each element (or one `display unchanged` line); when a pair differs, the report
@@ -30,24 +31,9 @@
 //       DEC-xxx` (a revision and a decision or record ID: `decided in JOEFLOW rev19 DEC-061`,
 //       `decided in rev20 (SCR-004)`, `rev19 DEC-061에서 결정`) and needs no pending record
 //       (2.0.2); a pair line that itself says `product decision pending` is recorded too.
-//   R6  in a report with the JOENESS six lines (작업, 업데이트 파일, 이슈, 해결, 남은 문제,
-//       다음 작업), no results line comes above the first of them (a list nested inside
-//       them, as some 1.3.0 reports have, is tolerated); the order of the parts is set by
-//       the DESIGN template's Report Form section (six lines, results list, explanation,
-//       stamp last; --verify already requires the stamp to be the last line)
-//   R6a in such a report, no prose line comes above the first of the six lines. Allowed
-//       there: `#` headings, a rule line, quote-mark-only lines and one title line (the
-//       Report Form says "a one-line title may precede (1)"): the first content line,
-//       at most 80 characters, not a sentence (no . ? ! 。 inside or at the end, and not
-//       ending in 다). A summary paragraph belongs after the list.
-//   R6b in such a report, no prose paragraph comes between the end of the six lines and
-//       the results list (the `design check results:` line, or the first results line
-//       when that label is missing). The six lines end at the last-starting label's item:
-//       lines right below it (no blank line) and indented lines (sub-items) belong to it.
-//       Allowed there: a label line (at most 40 characters, not a sentence: `상세 보고`),
-//       a line ending in `:` right above a results line (`결과 목록 (preview 빌드):`), and
-//       R5 records (`before:`/`after:` lines, `display unchanged`). A sentence or paragraph
-//       (a question, a summary, a note) is not.
+//   (R6, R6a, R6b, which placed the JOENESS six report lines, were removed in 2.1.0 when JOENESS
+//   replaced the six lines with one principle: lead with the conclusion, state what was not
+//   verified and what remains. --verify still requires the stamp to be the last line.)
 //   R7  a report that says the measurement injected CSS (the preview could not load the
 //       page's linked CSS) marks the rendered lines measured that way
 //       `rendered (injected css)`; plain `rendered` means the page loaded its own CSS.
@@ -77,13 +63,19 @@ import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 
 const NONE_RAN = /design checks?:\s*none ran|디자인 검사\s*[:：]\s*(?:실행\s*안\s*함|없음|돌리지\s*않음)/i;
-const RESOLVED_LINE = /^\s*(?:[-*+]\s*)?\**\s*해결\s*\**\s*[:：]\s*(.*)$/;
 const STAMP_LINE = /^report-check: ok (\d[\d,]*) chars ([0-9a-f]{8})(?: none-ran)?(?: open \d+)?\s*$/;
-// R6: the JOENESS six report lines
-const SIX_LINE = /^\s*(?:[-*+]\s*)?\**\s*(작업|업데이트\s*파일|이슈|해결|남은\s*문제|다음\s*작업)\s*\**\s*[:：]/;
-const RESULTS_LABEL = /^\s*(?:[-*+]\s*)?\**\s*design check results\s*\**\s*[:：]/i;
-const HR_LINE = /^(?:[-*_]\s*){3,}$/;
-const QUOTE_ONLY = /^[\s>"'“”‘’`]*$/;
+// R4/R15/R16: a sentence that calls something resolved, done or closed ...
+const DONE_WORD = /해결|완료|고쳤|고쳐졌|고침|끝났|마쳤|닫았|\b(?:resolved|closed|done|complete[ds]?|finished|fixed)\b/i;
+// ... unless it says the thing is not done, remains, or is unverified
+const NOT_DONE = new RegExp([
+  /(?:미|비)\s*(?:해결|완료)|(?:해결|완료|고쳐|끝나|닫)[^.。\n]{0,14}(?:아님|아니|않|못|안\s*(?:됨|됐|했|함)|전|대기|없음|막)/.source,
+  /남은|남아|남김|남겨|미검증|미확인|확인\s*(?:전|안|못)|대조\s*안|아직/.source,
+  /\bnot\s+(?:yet\s+)?(?:resolved|closed|done|complete\w*|finished|fixed)|\bun(?:resolved|finished|verified|confirmed)\b/.source,
+  /\b(?:remain\w*|open|pending|unchecked|not\s+(?:spot-)?checked|not\s+confirmed)\b/.source,
+].join('|'), 'i');
+export function claimsDone(sentence) {
+  return DONE_WORD.test(sentence) && !NOT_DONE.test(sentence);
+}
 
 export function normalize(text) {
   return text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
@@ -265,63 +257,6 @@ function isCount(sentence) {
   return false;
 }
 
-// R6a/R6b: what sits above the six lines and between them and the results list
-const ORDER_HINT = 'the six lines (작업 … 다음 작업) open the report, then `design check results:` and its list, ' +
-  'then explanation, stamp last (DESIGN.md Report Form)';
-function isTitle(line) {
-  const t = line.trim().replace(/^\*\*|\*\*$/g, '').trim();
-  return t.length <= 80 && !/[.?!。]/.test(t.replace(/\d\.\d/g, '')) && !/다$/.test(t);
-}
-
-function placement(text, sixStart, sixLast) {
-  const out = [];
-  const lines = text.split(/\r?\n/);
-  let code = false;
-  const kind = lines.map((raw) => {
-    const t = raw.trim();
-    if (t.startsWith('```')) { code = !code; return 'skip'; }
-    if (code || !t) return code ? 'skip' : 'blank';
-    if (STAMP_LINE.test(t) || t.startsWith('#') || HR_LINE.test(t) || QUOTE_ONLY.test(t)) return 'skip';
-    if (cellsOf(raw)) return 'row';
-    if (t.startsWith('|') || (raw.match(/\|/g) || []).length >= 3) return 'skip'; // a table is not prose
-    if (RESULTS_LABEL.test(raw) || NONE_RAN.test(raw)) return 'results';
-    if (BA_LINE.test(raw.replaceAll('**', '')) || DISPLAY_SAME.test(raw)) return 'skip'; // a display record (R5)
-    return 'prose';
-  });
-  const nextKind = (i) => kind.slice(i + 1).find((k) => k !== 'blank');
-  // R6a: above the first six line, one title line at most
-  const above = [];
-  for (let i = 0; i < sixStart - 1; i += 1) if (kind[i] === 'prose') above.push(i);
-  const firstContent = kind.findIndex((k) => k !== 'blank' && k !== 'skip');
-  let bad = above.find((i, n) => !(n === 0 && i === firstContent && isTitle(lines[i])));
-  if (bad !== undefined) {
-    out.push([bad + 1, 'R6a', '',
-      `prose above the six report lines (which start on line ${sixStart}): only a one-line title may come ` +
-      `before them; move a summary or note below the results list. ${ORDER_HINT}`]);
-  }
-  // R6b: between the end of the six lines and the results list
-  let i = sixLast; // index of the line after the last-starting six line
-  while (i < lines.length && kind[i] === 'prose') i += 1; // lines right below an item belong to it
-  let candidate;
-  for (; i < lines.length; i += 1) {
-    const k = kind[i];
-    if (k === 'row' || k === 'results') {
-      if (candidate !== undefined) {
-        out.push([candidate + 1, 'R6b', '',
-          `prose between the six report lines (ending on line ${sixLast}) and the results list (line ${i + 1}): ` +
-          `move it below the list. ${ORDER_HINT}`]);
-      }
-      break;
-    }
-    if (k !== 'prose' || candidate !== undefined) continue;
-    if (/^\s/.test(lines[i])) continue; // an indented sub-item or continuation belongs to the item
-    if (lines[i].trim().length <= 40 && isTitle(lines[i])) continue; // a label such as `상세 보고`
-    if (/[:：]\s*\**$/.test(lines[i]) && nextKind(i) === 'row') continue; // the list's own label line
-    candidate = i;
-  }
-  return out;
-}
-
 export function check(text) {
   const findings = [];
   let listLines = 0;
@@ -329,14 +264,12 @@ export function check(text) {
   let shortRow = null;
   let noneRan = false;
   const changedFixes = []; // [lineNo, name]
-  const resolvedLines = []; // [lineNo, text]
+  const proseSentences = []; // [lineNo, sentence] outside the list and code blocks
   const baLines = []; // [lineNo, 'before'|'after', cells]
   let relocateAt = 0;
   let displaySame = false;
   let pending = false;
   let acLevel = 0; // heading level of the AC section the line is in (0: none)
-  const sixFirst = new Map(); // label -> first line number
-  const rowLines = []; // line numbers of results lines outside code blocks
   let injectedAt = 0; // first line saying CSS was injected
   const renderedRows = []; // bare `rendered` lines: [lineNo, check, own css said in the line]
   const rowPages = new Set(); // page phrases named by every result line (R7 tells one page's clause from another's)
@@ -369,19 +302,9 @@ export function check(text) {
       if (PENDING.test(raw) && !NO_PENDING.test(raw)) pending = true;
       if (!relocateAt && sentences(raw.replaceAll('`', '')).some((x) => RELOCATE.test(x) && !RELOCATE_NOT_UI.test(x))) relocateAt = no;
     }
-    if (!inCode) {
-      const six = raw.match(SIX_LINE);
-      if (six) {
-        const label = six[1].replace(/\s+/g, ' ');
-        if (!sixFirst.has(label)) sixFirst.set(label, no);
-      }
-    }
-    const resolved = raw.match(RESOLVED_LINE);
-    if (resolved) resolvedLines.push([no, resolved[1]]);
     const cells = cellsOf(raw);
     if (cells) {
       listLines += 1;
-      if (!inCode) rowLines.push(no);
       if (!inCode) { const { page } = rowNames(cells[0]); if (page) rowPages.add(page); }
       if (!inCode && /^rendered\s*$/i.test(cells[3])) {
         renderedRows.push([no, cells[0], cells.some((c) => ownClauses(c).length > 0)]);
@@ -411,6 +334,7 @@ export function check(text) {
     const plain = raw.replaceAll('`', '').replaceAll('**', '')
       .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '');
     for (const s of sentences(plain)) {
+      proseSentences.push([no, s]);
       if (!injectedAt && saysInjected(s)) injectedAt = no;
       ownCss.push(...ownClauses(s));
     }
@@ -443,31 +367,16 @@ export function check(text) {
       '`check | result | sizes x states, mode | rendered or code | spot check`, ' +
       'or say `design checks: none ran`']);
   }
-  // R4: a `changed` fix named in the 해결 line
+  // R4: a `changed` fix called resolved, done or closed in a sentence that names it
   for (const [fixNo, name] of changedFixes) {
     const tokens = name.replace(/\bfix\b|수정|고침|변경/gi, ' ').split(/[^\p{L}\p{N}]+/u)
       .filter((t) => t.length >= 2);
-    for (const [no, resolvedText] of resolvedLines) {
-      if (/^\s*없음/.test(resolvedText)) continue;
-      if (tokens.some((t) => resolvedText.includes(t))) {
-        findings.push([no, 'R4', name,
-          `this fix is \`changed\` on line ${fixNo} (no direct observation yet); an unconfirmed fix ` +
-          'goes under 남은 문제, not 해결']);
-        break;
-      }
+    const hit = proseSentences.find(([, s]) => tokens.some((t) => s.includes(t)) && claimsDone(s));
+    if (hit) {
+      findings.push([hit[0], 'R4', name,
+        `this fix is \`changed\` on line ${fixNo} (no direct observation yet), but this sentence calls it resolved or done: ` +
+        'state an unconfirmed fix as remaining work (not yet observed), not as resolved']);
     }
-  }
-  // R6: results lines above the six lines
-  if (sixFirst.size >= 4) {
-    const sixStart = Math.min(...sixFirst.values());
-    const early = rowLines.find((n) => n < sixStart);
-    if (early !== undefined) {
-      findings.push([early, 'R6', '',
-        `a results line comes before the six report lines (which start on line ${sixStart}): the six lines ` +
-        '(작업 … 다음 작업) open the report, then `design check results:` and its list, then explanation, ' +
-        'stamp last (DESIGN.md Report Form)']);
-    }
-    findings.push(...placement(text, sixStart, Math.max(...sixFirst.values())));
   }
   // R7: the report says CSS was injected; a bare `rendered` line does not say which measurement it was
   if (injectedAt) {
@@ -525,13 +434,15 @@ export function check(text) {
 // Completion gates (2.1.0, ATELIER postmortem 2026-12-13). The form rules above prove the shape of
 // a report; these make the steps the postmortem found skipped impossible to skip silently. Each gate
 // either finds an error (no stamp) or records an OPEN item: the report may be sent, its stamp says
-// `open <n>`, the items must be named under \uB0A8\uC740 \uBB38\uC81C, and `--verify` exits 3 (not complete) until a
+// `open <n>`, the report names each item as remaining work, and `--verify` exits 3 (not complete) until a
 // later report closes them. See SKILL.md step 6 and the DESIGN template's Report Form.
 const LABEL = (words) => new RegExp(`^\\s*(?:[-*+]\\s*)?\\**\\s*(?:${words})\\s*\\**\\s*[:\uFF1A]\\s*(.*)$`, 'i');
 const CHANGED_LINE = LABEL('\uC5C5\uB370\uC774\uD2B8\\s*\uD30C\uC77C|\uBCC0\uACBD\\s*\uD30C\uC77C|\uBC14\uB010\\s*\uD30C\uC77C|changed(?:\\s+files)?|updated\\s+files|files\\s+changed');
-const WORK_LINE = LABEL('\uC791\uC5C5');
-const REMAINING_LINE = LABEL('\uB0A8\uC740\\s*\uBB38\uC81C|remaining(?:\\s+work)?');
-const NEXT_LINE = LABEL('\uB2E4\uC74C\\s*\uC791\uC5C5|next(?:\\s+work)?');
+// a sentence that says this turn changed something (the report's own words, not a slot name)
+const CHANGE_VERB = /바꿨|바꿈|바꾸었|바꿔|고쳤|고침|수정(?:했|함|하고|하여|해)|추가(?:했|함|하고)|만들었|넣었|적용(?:했|함)|교체|줄였|늘렸|구현|조정(?:했|함)|\b(?:changed|added|edited|updated|replaced|swapped|made|built|implemented|tuned|adjusted|fixed|reworked|rewrote)\b/i;
+const CHANGE_NOT = /(?:바꾸|고치|수정하|건드리|손대|변경하)지\s*(?:않|말|못)|안\s*(?:바꿨|고쳤|건드렸|손댔)|(?:변경|수정)\s*(?:없|안\s*함)|\b(?:not|never|didn't|did not|no)\s+(?:\w+\s+)?(?:chang|edit|touch|modif)\w*/i;
+// a file named as something looked at (capture, sheet, recording), not as a changed product file
+const LOOKED_AT = /captures?|screenshots?|sheets?|filmstrip|contact|recording|캡처|시트|녹화|\bseen\b|보임/i;
 const KIND_LINE = LABEL('work\\s*kind|\uC791\uC5C5\\s*\uC885\uB958');
 const AFFECTED_LINE = LABEL('affected\\s+rows|\uC601\uD5A5\\s*(?:\uBC1B\uB294\\s*)?\uD589');
 const VISUAL_FILE = /[\w@./{}*,-]*\.(?:css|scss|sass|less|tsx|jsx|vue|svelte|html?|svg|png|jpe?g|webp|avif|gif|mp4|webm|mov)\b/gi;
@@ -595,10 +506,19 @@ const OPEN_KEYS = {
   'affected rows': /affected rows?|\uC601\uD5A5\s*\uD589|\uC7AC\uC2E4\uD589/i,
 };
 
-function visualFiles(lines) {
+function visualFiles(lines, prose = false) {
   const out = [];
   for (const raw of lines) {
-    const m = raw.match(CHANGED_LINE);
+    let m = raw.match(CHANGED_LINE);
+    if (!m && prose && !cellsOf(raw)) {
+      // 2.1.0: a report need not use a changed-files line; a sentence that says it changed a visual file counts
+      // read clause by clause (split at 고, / 지만, / ; ...), so `a.css는 바꾸지 않았고, 표를 만들었다` names no change
+      for (const clause of sentences(raw.replaceAll('`', ' ')).flatMap((x) => x.split(/(?:고|며|지만|는데|으나|but|and),\s|;\s/))) {
+        if (!CHANGE_VERB.test(clause) || CHANGE_NOT.test(clause) || LOOKED_AT.test(clause)) continue;
+        for (const f of clause.match(VISUAL_FILE) || []) if (!NOT_PRODUCT.test(f)) out.push(f);
+      }
+      continue;
+    }
     if (!m) continue;
     for (const f of m[1].replaceAll('`', ' ').match(VISUAL_FILE) || []) {
       const at = m[1].indexOf(f);
@@ -609,22 +529,6 @@ function visualFiles(lines) {
     if (!out.length && MEDIA_WORD.test(rest) && !/(?:코드|미디어|파일|화면)?\s*·?\s*(?:미디어\s*)?변경\s*없음|\bno (?:code|media|file|visual) change/i.test(rest)) out.push(rest.match(MEDIA_WORD)[0]);
   }
   return out;
-}
-
-// the text of one six-line item: its line and the lines under it, to the next label, blank line or list
-function itemText(lines, re) {
-  const parts = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const m = lines[i].match(re);
-    if (!m) continue;
-    parts.push(m[1]);
-    for (let j = i + 1; j < lines.length; j += 1) {
-      const t = lines[j];
-      if (!t.trim() || SIX_LINE.test(t) || RESULTS_LABEL.test(t) || NONE_RAN.test(t) || cellsOf(t) || /^\s{0,3}#/.test(t)) break;
-      parts.push(t);
-    }
-  }
-  return parts.join('\n');
 }
 
 function verdictFails(s) {
@@ -690,14 +594,18 @@ export function analyze(text, options = {}) {
   live.forEach((l, i) => { const c = cellsOf(l); if (c) rows.push({ no: i + 1, cells: c, name: c[0] }); });
   const project = options.project ? loadProject(options.project) : null;
   const prose = live.filter((l) => !cellsOf(l)).join('\n');
-  const files = visualFiles(live);
+  const files = [...new Set(visualFiles(live, true))];
+  // sentences outside the results list, with their line numbers (R11, R12, R15, R16 read these, not report slots)
+  const said = [];
+  live.forEach((l, i) => { if (l.trim() && !cellsOf(l)) for (const s of sentences(l.replaceAll('`', '').replaceAll('**', ''))) said.push([i + 1, s]); });
+  const remainingSaid = (key) => said.some(([, s]) => key.test(s) && NOT_DONE.test(s));
+  const doneSaid = (key) => said.find(([, s]) => key.test(s) && claimsDone(s));
   const kindLine = live.map((l) => l.match(KIND_LINE)).find(Boolean);
   const kind = kindLine ? (KINDS.find(([, re]) => re.test(kindLine[1])) || ['unknown'])[0] : null;
   const designRan = rows.length > 0;
   const visual = files.length > 0 || (kind && !['none', 'review'].includes(kind));
   let building = visual && kind !== 'review' && kind !== 'none';
   const add = (no, rule, quote, msg) => findings.push([no, rule, quote, msg]);
-  const six = live.some((l) => SIX_LINE.test(l));
 
   // R8 the work kind decides which gates apply
   if ((visual || designRan) && !kind) {
@@ -711,16 +619,18 @@ export function analyze(text, options = {}) {
 
   // R15 zero-check: a visible change with no design check run
   if (noneRan && files.length) {
-    const remaining = itemText(live, REMAINING_LINE);
-    const resolved = itemText(live, RESOLVED_LINE);
-    const honest = OPEN_KEYS['visual change'].test(remaining) && (!resolved.trim() || /^\s*\uC5C6\uC74C|^\s*none\b/i.test(resolved));
+    // honest: a sentence says this visible change is unverified (not some other gap, such as a device not tried),
+    // and no sentence calls anything resolved or done
+    const fileKey = new RegExp(files.map((f) => f.split('/').pop().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+    const aboutChange = (s) => fileKey.test(s) || /\uB514\uC790\uC778\s*\uAC80\uC0AC|design\s*checks?|\uD654\uBA74|\uBCC0\uACBD|\bchange|visual|\uC2DC\uAC01/i.test(s);
+    const honest = said.some(([, s]) => OPEN_KEYS['visual change'].test(s) && aboutChange(s)) && !said.some(([, s]) => claimsDone(s));
     // an honest zero-check turn is held open as one item; the per-check lines would only repeat it
     if (honest) { open.push(['visual change', `changed ${files.slice(0, 3).join(', ')} with no design check`]); building = false; }
     else {
       add(at(NONE_RAN), 'R15', files.slice(0, 3).join(', '),
         'design checks: none ran, but this turn changed what the screen shows: run the checks this change needs ' +
-        '(composition, page-audit, the affected rule rows); or leave \uD574\uACB0 as \uC5C6\uC74C and list the change under \uB0A8\uC740 \uBB38\uC81C ' +
-        'as unverified (\uBBF8\uAC80\uC99D), which keeps the work open');
+        '(composition, page-audit, the affected rule rows); or say the change is unverified (\uBBF8\uAC80\uC99D) and do not ' +
+        'call it resolved, which keeps the work open');
     }
   }
 
@@ -772,13 +682,14 @@ export function analyze(text, options = {}) {
   }
 
   // R11 motion is watched, not only timed
-  const sixText = [itemText(live, WORK_LINE), itemText(live, CHANGED_LINE), itemText(live, RESOLVED_LINE)].join('\n');
+  const changeText = said.filter(([, s]) => CHANGE_VERB.test(s)).map(([, s]) => s).join('\n') +
+    live.map((l) => l.match(CHANGED_LINE)).filter(Boolean).map((m) => `\n${m[1]}`).join('');
   const motionRows = rows.filter((r) => MOTION_WORD.test(r.name) && !MOTION_WATCHED.test(r.name) && !PAGE_AUDIT.test(r.name));
-  const motionChange = building && (MOTION_WORD.test(sixText) || motionRows.length > 0);
+  const motionChange = building && (MOTION_WORD.test(changeText) || motionRows.length > 0);
   const watched = rows.filter((r) => MOTION_WATCHED.test(r.name));
   if (motionChange && !watched.length) {
     const timed = motionRows.find((r) => FRAME_ONLY.test(r.cells.join(' ')));
-    add(timed ? timed.no : at(WORK_LINE) || 0, 'R11', timed ? timed.name : '',
+    add(timed ? timed.no : at(CHANGED_LINE) || 0, 'R11', timed ? timed.name : '',
       'this change moves something (scroll, shrink, scrub, video, transition): frame times and state checks do not show ' +
       'how it moves. Run `scripts/filmstrip.mjs` on it, look at the sheet and write `motion watched <what> | watched | ' +
       '<size> x <gesture> | rendered | seen: <how it moves: even, stepped, stalls> (sheet <file>)`');
@@ -833,10 +744,12 @@ export function analyze(text, options = {}) {
   }
   if (critOpen) {
     open.push(['critique', critOpen]);
-    const next = itemText(live, NEXT_LINE);
-    if (six && !/re-?critique|\uC7AC\uBE44\uD3C9|\uBE44\uD3C9/i.test(next)) {
-      add(at(NEXT_LINE) || 0, 'R12', critOpen, 'a critique is open (FAIL, or not run): the next work is the fix and a (re-)critique ' +
-        '(or the user\'s explicit acceptance of the failed items), named in \uB2E4\uC74C \uC791\uC5C5, not further expansion or acceptance');
+    // the next work named: a re-critique, or a critique the sentence puts next (다음, 그 뒤, next, then ...)
+    const reCrit = /re-?critique|critique again|\uC7AC\uBE44\uD3C9|\uB2E4\uC2DC\s*\uBE44\uD3C9/i;
+    const nextCrit = (s) => /critique|\uBE44\uD3C9/i.test(s) && /\uB2E4\uC74C|\uADF8\s*\uB4A4|\uC774\uD6C4|\uC608\uC815|\uD560\s*\uAC83|\b(?:next|then|will|after)\b/i.test(s);
+    if (!said.some(([, s]) => reCrit.test(s) || nextCrit(s))) {
+      add(critProse[0]?.[1] || crit[0]?.no || 0, 'R12', critOpen, 'a critique is open (FAIL, or not run): say that the next work is the fix and a re-critique ' +
+        '(or the user\'s explicit acceptance of the failed items), not further expansion or acceptance');
     }
   }
 
@@ -963,19 +876,14 @@ export function analyze(text, options = {}) {
     }
   }
 
-  // R16 open items are named under \uB0A8\uC740 \uBB38\uC81C and never under \uD574\uACB0
-  if (six && open.length) {
-    const remaining = itemText(live, REMAINING_LINE);
-    const resolved = itemText(live, RESOLVED_LINE);
-    for (const [name, why] of open) {
-      const key = OPEN_KEYS[name] || new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      if (!key.test(remaining)) {
-        add(at(REMAINING_LINE) || 0, 'R16', name, `open item not under \uB0A8\uC740 \uBB38\uC81C: ${why}. It blocks completion until a later report closes it`);
-      }
-      if (key.test(resolved) && name !== 'visual change') {
-        add(at(RESOLVED_LINE), 'R16', name, `${name} is open (${why}); it cannot be listed under \uD574\uACB0`);
-      }
+  // R16 each open item is stated as remaining work, and no sentence calls it resolved or done
+  for (const [name, why] of open) {
+    const key = OPEN_KEYS[name] || new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    if (!remainingSaid(key)) {
+      add(0, 'R16', name, `open item not stated as remaining work: ${why}. Say it remains (\uB0A8\uC740 \uC77C, \uBBF8\uD655\uC778, open); it blocks completion until a later report closes it`);
     }
+    const done = name !== 'visual change' && doneSaid(key);
+    if (done) add(done[0], 'R16', name, `${name} is open (${why}); this sentence calls it resolved or done`);
   }
   return { findings, open, noneRan, kind, visual: files };
 }
@@ -1094,7 +1002,7 @@ function main(argv) {
   const a = analyze(body, options);
   if (!a.findings.length) {
     process.stdout.write(`${stamp(body, options)}\n`);
-    if (a.open.length) process.stdout.write(`open (name each under 남은 문제; not complete): ${a.open.map(([n, why]) => `${n} (${why})`).join('; ')}\n`);
+    if (a.open.length) process.stdout.write(`open (state each as remaining work; not complete): ${a.open.map(([n, why]) => `${n} (${why})`).join('; ')}\n`);
     return 0;
   }
   printFindings(a.findings);

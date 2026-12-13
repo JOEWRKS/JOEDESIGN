@@ -1,9 +1,5 @@
-- 작업: 홈에 새 캠페인 섹션 추가, 다음 섹션과 구성이 겹치지 않게 사진을 오른쪽으로 둠
-- 업데이트 파일: `src/routes/Home.tsx`, `src/styles/home.css`
-- 이슈: 없음
-- 해결: 섹션 간격 맞춤
-- 남은 문제: 실제 기기 미확인
-- 다음 작업: 사용자 확인
+홈에 새 캠페인 섹션을 추가했고, 다음 섹션과 구성이 겹치지 않게 사진을 오른쪽에 뒀다. 바꾼 곳은 `src/routes/Home.tsx`와 `src/styles/home.css`를 수정한 것이다. 섹션 간격은 아래 목록의 S1 줄대로다.
+실제 기기는 아직 확인하지 않았다(남은 일). 다음은 사용자 확인이다.
 
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)

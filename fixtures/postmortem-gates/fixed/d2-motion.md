@@ -1,9 +1,5 @@
-- 작업: 히어로 스크럽 트랙을 화면 높이 + 60svh로 바꿈
-- 업데이트 파일: `src/styles/hero.css`, `src/main.tsx`
-- 이슈: 휠 한 칸마다 그림이 크게 건너뜀
-- 해결: 없음
-- 남은 문제: 스크럽 motion이 계단식(보간 없음), 고칠 방법 결정 필요
-- 다음 작업: 재생 위치를 매 프레임 보간하고 filmstrip으로 다시 보기
+히어로 스크럽 트랙을 화면 높이 + 60svh로 바꿨다: `src/styles/hero.css`, `src/main.tsx`를 수정했다.
+휠 한 칸마다 그림이 크게 건너뛴다. 스크럽 motion이 계단식(보간 없음)이라 남은 문제이고 고칠 방법 결정이 필요하다. 다음은 재생 위치를 매 프레임 보간하고 filmstrip으로 다시 보는 것이다.
 
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)

@@ -1,6 +1,7 @@
 // node evals/atelier-postmortem-20261213/regress.mjs : postmortem candidate vs the v2.0.2 tag on the 274
 // regression reports (part14 list), the 2.0.2 fixtures and the synthetic postmortem reports (fixtures/postmortem-gates).
-// check() = the form rules R1-R7 every version has; analyze() = check() plus the new gates (R8-R16, P1-P3).
+// check() = the form rules R1-R7 (R6, R6a, R6b removed with the JOENESS one-line report principle, so their
+// counts drop to 0); analyze() = check() plus the new gates (R8-R16, P1-P3).
 // v2.0.2's report-check.mjs is read from the tag into the OS temp folder. Writes regress-274.txt and
 // regress-changes.tsv next to this file.
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';

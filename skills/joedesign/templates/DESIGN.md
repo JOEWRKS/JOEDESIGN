@@ -102,8 +102,8 @@ colour spot check reads capture pixels at the stroke centre row and records
 median is within ±8 per channel and its contrast within ±0.2 of the expected. Each fix takes its own line; its result
 is `fixed` only when its spot check cell holds a direct observation of the fixed
 thing on a target that showed it, otherwise `changed`. A `changed` fix is an open
-issue: it goes under 남은 문제 (remaining work) in the report, ISSUES and ROADMAP,
-never under 해결 (resolved). Outside the list, a pass or count carries its
+issue: the report, ISSUES and ROADMAP state it as remaining work, never as resolved
+or done. Outside the list, a pass or count carries its
 parenthesis (sizes x states, rendered or code, spot check outcome); a product
 acceptance (AC) result is not a design check and goes on a line starting `AC:` or
 under an AC heading, without that parenthesis. A turn with no
@@ -128,20 +128,20 @@ holds a `composition` line (full-page captures at the narrowest and widest size,
 from a filmstrip; material and new-direction work add a `critique` line and one line per
 specialist (`run` with its SKILL.md path and sha256, or `not run`). Generated or re-cut
 media adds `## Shot map`: `shot | reference frame (file or URL + time) | match | camera`.
-Whatever stays open (findings, FAIL, not run) is named under 남은 문제; the stamp then
+Whatever stays open (findings, FAIL, not run) is stated as remaining work; the stamp then
 ends ` open N` and the work is not complete. A turn with no design check after a visible
 change lists that change as unverified (미검증), its stamp ending ` none-ran open 1`.
 
-Report order (this paragraph is the one place that sets it): (1) when the project
-reports in the six lines 작업, 업데이트 파일, 이슈, 해결, 남은 문제, 다음 작업
-(JOENESS), those six lines open the report, where JOENESS reads them; (2) next, the
+Report order (this paragraph is the one place that sets it): (1) the conclusion first,
+in a few sentences: what changed, what holds, and what was not verified or remains
+(a `changed` fix and every open item are named there as remaining); (2) next, the
 line `design check results:` and the list under it (or `design checks: none ran`);
 (3) `## Display before/after` and `## Shot map` when the change has them; (4) any explanation
 paragraphs, each outcome sentence with its parenthesis; (5) when the report is
 stamped, the `report-check: ok <chars> chars <sha8>` line (with ` none-ran` / ` open N`
 when the check adds them), always the last line.
-Without the six lines the report starts at (2); a one-line title may precede (1).
-No summary paragraph before (1) and no paragraph between (1) and (2): a summary or question goes in (4) (여섯 줄 앞에 요약 문단을 두지 않고, 여섯 줄과 결과 목록 사이에 문단을 두지 않는다).
+A one-line title may precede (1). The check reads the words, not the slots: a sentence
+that calls a `changed` fix or an open item resolved, done or closed is refused.
 
 ## Open Decisions / Evidence Boundary
 

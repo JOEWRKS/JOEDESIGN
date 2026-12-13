@@ -1,9 +1,5 @@
-- 작업: 히어로 영상을 빼고 사진으로 바꿈, 고정·카드 축소 연출은 사진에서도 유지
-- 업데이트 파일: `src/routes/Home.tsx`, `src/ui/useHero.ts`, `media/hero.jpg`
-- 이슈: 영상을 빼자 카드 축소가 같이 사라짐(축소가 재생 훅에 묶여 있었음)
-- 해결: 사진 모드에서도 고정·카드 축소가 돌도록 훅을 나눔
-- 남은 문제: 실제 기기 미확인
-- 다음 작업: 사용자 확인
+히어로 영상을 빼고 사진으로 바꿨고, 고정·카드 축소 연출은 사진에서도 유지된다: `src/routes/Home.tsx`, `src/ui/useHero.ts`, `media/hero.jpg`를 수정했다.
+영상을 빼자 카드 축소가 같이 사라졌다(축소가 재생 훅에 묶여 있었음). 사진 모드에서도 고정·카드 축소가 돌도록 훅을 나눴다. 실제 기기는 미확인으로 남아 있다. 다음은 사용자 확인이다.
 
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)

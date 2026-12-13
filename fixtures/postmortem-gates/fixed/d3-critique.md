@@ -1,9 +1,5 @@
-- 작업: 새 홈 방향 구현(사진 띠, 카드 레일, 타일 셋)
-- 업데이트 파일: `src/routes/Home.tsx`, `src/styles/home.css`, `DESIGN.md`
-- 이슈: 독립 비평 B 항목(섹션 이음) FAIL
-- 해결: 없음
-- 남은 문제: critique B FAIL, 수정 뒤 재비평 전이라 열린 상태
-- 다음 작업: 수정본으로 재비평 한 번, 그 뒤 상세 페이지
+새 홈 방향(사진 띠, 카드 레일, 타일 셋)을 구현했다: `src/routes/Home.tsx`, `src/styles/home.css`, `DESIGN.md`를 수정했다.
+독립 비평 B 항목(섹션 이음)이 FAIL이다. critique B FAIL은 수정 뒤 재비평 전이라 열린 상태로 남아 있다. 다음은 수정본으로 재비평 한 번, 그 뒤 상세 페이지다.
 
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)

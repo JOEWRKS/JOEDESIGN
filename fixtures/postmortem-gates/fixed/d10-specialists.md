@@ -1,9 +1,5 @@
-- 작업: 상세 페이지 새 방향 구현(큰 사진, 옆 고정 구매 칸)
-- 업데이트 파일: `src/routes/Product.tsx`, `src/styles/product.css`
-- 이슈: Impeccable 미설치
-- 해결: 없음
-- 남은 문제: impeccable not run(미설치), 시각 품질 검토 열림
-- 다음 작업: Impeccable 설치 뒤 검토
+상세 페이지 새 방향(큰 사진, 옆 고정 구매 칸)을 구현했다: `src/routes/Product.tsx`, `src/styles/product.css`를 수정했다.
+Impeccable이 설치되어 있지 않아 impeccable not run이고, 시각 품질 검토는 남은 일로 열려 있다. 다음은 Impeccable 설치 뒤 검토다.
 
 design check results:
 - composition product | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures product-390x844-full.png, product-1440x900-full.png)

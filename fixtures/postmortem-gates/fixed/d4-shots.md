@@ -1,9 +1,5 @@
-- 작업: 캠페인 섹션 영상을 Kling으로 다시 만들어 넣음, 컷마다 레퍼런스 프레임에 대응
-- 업데이트 파일: 캠페인 섹션 영상 `media/campaign.webm`
-- 이슈: 레퍼런스에 없는 원거리 줌 컷 하나는 뺌
-- 해결: 레퍼런스에 대응하는 네 컷으로 편집
-- 남은 문제: 후반 보정 확인 필요
-- 다음 작업: 사용자 확인
+캠페인 섹션 영상을 Kling으로 다시 만들어 넣었고, 컷마다 레퍼런스 프레임에 대응한다: `media/campaign.webm`을 새 영상으로 바꿨다.
+레퍼런스에 없는 원거리 줌 컷 하나는 쓰지 않았고, 레퍼런스에 대응하는 네 컷으로 편집했다. 후반 보정 확인은 남은 일이다. 다음은 사용자 확인이다.
 
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)

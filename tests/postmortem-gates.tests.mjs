@@ -116,7 +116,7 @@ test('defect 8: decisions named in the report with no rule row are flagged (D20,
 });
 
 test('defect 8: a report admitting the rule table was not re-measured holds that open', () => {
-  const t = read('fixed', 'd9-zero-check.md').replace('- 남은 문제: 실제 기기 미확인', '- 남은 문제: 실제 기기 미확인; 디자인 규칙표 재측정은 안 함');
+  const t = read('fixed', 'd9-zero-check.md').replace('실제 기기는 미확인으로 남아 있다.', '실제 기기는 미확인으로 남아 있고, 디자인 규칙표 재측정은 안 함.');
   assert.deepEqual(openNames(analyze(t)), ['rule rows']);
 });
 

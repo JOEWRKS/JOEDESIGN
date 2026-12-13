@@ -52,7 +52,8 @@ verified or done. Before a report is sent, the whole message is written to a fil
 and run through `scripts/report-check.mjs`, which flags a missing results list (a turn
 with no design check says `design checks: none ran` instead), a fix line whose result
 is not `fixed` or `changed`, a check outcome stated outside the list without its
-scope, rendered-or-code and spot check outcome, a `changed` fix named under 해결, and
+scope, rendered-or-code and spot check outcome, a `changed` fix called resolved, done or
+closed in a sentence that names it, and
 a move, overlap, hide or merge without `before:`/`after:` lines per element (or one
 `display unchanged` line) or with a differing pair not recorded as `product decision
 pending`, and a report that says CSS was injected for the measurement (an inject word
@@ -69,8 +70,8 @@ and that stamp line ends the sent text so `--verify` can confirm the checked tex
 the sent text. A project ledger that keeps the report (JOENESS TASK) keeps the stamp
 line with it, so `--verify` on the saved text can confirm it later. The template's
 Report Form section carries this form in DESIGN.md into sessions without this skill,
-and it alone sets the order of the report's parts (JOENESS six lines, results list,
-explanation, stamp); the script flags a results line placed above the six lines.
+and it alone sets the order of the report's parts (conclusion, results list,
+explanation, stamp); the script does not check that order (2.1.0), only the stamp last.
 In a JOENESS-connected project the same reporting rule also appears in the JOENESS
 AGENTS block; DESIGN.md's Report Form is the original, and the AGENTS copy follows it.
 The script reads the form of the text, not the truth of a number.
@@ -87,8 +88,8 @@ lines with a behaviour cell and `affected rows:` for a removal or replacement. A
 that found a problem or did not run (page-audit findings, composition `issues`, uneven
 motion or an even result over a line that reads uneven, critique FAIL or not run without a passing re-critique or a quoted user
 acceptance, a specialist not run, affected rows without a results line, rule rows
-admitted not re-run, an honest zero-check visible turn) is held open: it is named under
-남은 문제, and the stamp ends ` open N` (` none-ran` precedes it when no design check
+admitted not re-run, an honest zero-check visible turn) is held open: the report states it
+as remaining work, and the stamp ends ` open N` (` none-ran` precedes it when no design check
 ran). `--verify` exits 0 when the text matches and nothing is open, 3 when it matches
 with open items, 1 on a mismatch or a finding. Consumer contract (JOENESS): only exit 0
 supports a completion claim; exit 3 means the stamp is genuine and the work is not

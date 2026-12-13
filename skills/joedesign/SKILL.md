@@ -189,12 +189,11 @@ route. Continue independent authorized work without expanding an unproved direct
    or separate draft checked in place of the message is not a check. When no design
    check ran this turn, the report says `design checks: none ran` in one line in
    place of the results list; the sentence rules still apply. A fix whose line says
-   `changed` is listed under remaining work, never under 해결. If it cannot run, say so in
-   the report.
-   The project's report format decides the sections; this decides the form of each
-   result; the order of the parts (JOENESS six lines, results list, explanation,
-   stamp) is set only in the [template](templates/DESIGN.md)'s Report Form section,
-   followed as written there. Technical checks, visual judgment,
+   `changed` is stated as remaining work, never as resolved or done. If it cannot run,
+   say so in the report.
+   The report leads with its conclusion; this decides the form of each result; the
+   order of the parts (conclusion, results list, explanation, stamp) is set only in
+   the [template](templates/DESIGN.md)'s Report Form section. Technical checks, visual judgment,
    workflow completion, certification and exact user acceptance remain distinct.
    User rejection remains REJECTED for that output; no counts or role labels erase it.
 
@@ -202,7 +201,7 @@ route. Continue independent authorized work without expanding an unproved direct
 
 `report-check.mjs` refuses a report that skips a step this work needs, and holds open
 (stamp ending ` open N`, `--verify` exit 3 = not complete) one whose step found a problem
-or did not run; open items are named under 남은 문제, never 해결. A report that changes or
+or did not run; each open item is stated as remaining work, never as resolved. A report that changes or
 measures the screen says `work kind: local repair | material | new direction | review
 only | no visual change`. Visible changes then need:
 - `composition <page> | read | 390x844, 1440x900 full page | rendered | seen: <what leads,
@@ -221,13 +220,13 @@ only | no visual change`. Visible changes then need:
 - Material or new-direction work: a `critique` line, and one line per specialist
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`). A FAIL or not-run
   critique stays open until a passing `re-critique` line or `accepted by user: "<quote>"`,
-  and 다음 작업 names it.
+  and the report names the fix and re-critique as the next work.
 - Generated or re-cut media: a `## Shot map` table, `shot | reference frame (file or URL +
   time) | match | camera`, every shot mapped to a reference before it is made.
 - Removing or replacing an element: before/after lines with a fourth cell for its
   behaviour (pin, scrub, shrink, focus) and `affected rows: <IDs>`, each re-run.
-- `design checks: none ran` on a visible change passes only with 해결 없음 and the change
-  listed as unverified (stamp ` none-ran open 1`).
+- `design checks: none ran` on a visible change passes only when the report calls the
+  change unverified and nothing resolved (stamp ` none-ran open 1`).
 With `--project DIR` (default: the current folder when it has DESIGN.md) the check also
 reads DESIGN.md (a REACH row at ≤480 must exist; each decision Dn the report names needs
 a rule row or `no rule row: <why>`) and TASK.md (a further zero-check visible turn after
