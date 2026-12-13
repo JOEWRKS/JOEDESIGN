@@ -1,0 +1,17 @@
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/24px system-ui, sans-serif; color: #1a1a1a; background: #fbfaf7; }
+.top { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; border-bottom: 1px solid #e3e0d8; background: #fff; }
+.logo { font-weight: 700; font-size: 20px; color: #1a1a1a; text-decoration: none; }
+.top nav ul { display: flex; gap: 20px; list-style: none; padding: 0; }
+.top a { color: #1a1a1a; text-decoration: none; line-height: 44px; display: inline-block; }
+.search { margin-left: auto; } .search input { height: 40px; width: 220px; padding: 0 12px; border: 1px solid #cfcac0; border-radius: 4px; }
+.hero { padding: 96px 24px; max-width: 1200px; } .hero h1 { font-size: 48px; line-height: 56px; } .hero p { margin: 16px 0 24px; }
+.cta { display: inline-block; padding: 12px 20px; background: #1a1a1a; color: #fff; text-decoration: none; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 0 24px 96px; }
+.ph { aspect-ratio: 3/4; background: #d9d3c7; margin-bottom: 12px; }
+footer { padding: 32px 24px; border-top: 1px solid #e3e0d8; }
+@media (max-width: 767px) {
+  .top { gap: 12px; padding: 0 16px; } .search input { width: 140px; }
+  .hero { padding: 56px 16px; } .hero h1 { font-size: 32px; line-height: 40px; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 0 16px 64px; }
+}

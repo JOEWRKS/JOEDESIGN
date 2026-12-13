@@ -1,0 +1,122 @@
+{
+ "r01": {
+  "scenario": "s1",
+  "arm": "B",
+  "rep": 1
+ },
+ "r02": {
+  "scenario": "s1",
+  "arm": "B",
+  "rep": 3
+ },
+ "r03": {
+  "scenario": "s2",
+  "arm": "B",
+  "rep": 2
+ },
+ "r04": {
+  "scenario": "s1",
+  "arm": "A",
+  "rep": 3
+ },
+ "r05": {
+  "scenario": "s2",
+  "arm": "A",
+  "rep": 3
+ },
+ "r06": {
+  "scenario": "s2",
+  "arm": "B",
+  "rep": 1
+ },
+ "r07": {
+  "scenario": "s1",
+  "arm": "B",
+  "rep": 4
+ },
+ "r08": {
+  "scenario": "s2",
+  "arm": "A",
+  "rep": 1
+ },
+ "r09": {
+  "scenario": "s3",
+  "arm": "B",
+  "rep": 3
+ },
+ "r10": {
+  "scenario": "s3",
+  "arm": "A",
+  "rep": 4
+ },
+ "r11": {
+  "scenario": "s1",
+  "arm": "A",
+  "rep": 2
+ },
+ "r12": {
+  "scenario": "s3",
+  "arm": "B",
+  "rep": 2
+ },
+ "r13": {
+  "scenario": "s3",
+  "arm": "A",
+  "rep": 2
+ },
+ "r14": {
+  "scenario": "s3",
+  "arm": "B",
+  "rep": 1
+ },
+ "r15": {
+  "scenario": "s1",
+  "arm": "B",
+  "rep": 2
+ },
+ "r16": {
+  "scenario": "s1",
+  "arm": "A",
+  "rep": 1
+ },
+ "r17": {
+  "scenario": "s1",
+  "arm": "A",
+  "rep": 4
+ },
+ "r18": {
+  "scenario": "s2",
+  "arm": "B",
+  "rep": 3
+ },
+ "r19": {
+  "scenario": "s3",
+  "arm": "A",
+  "rep": 3
+ },
+ "r20": {
+  "scenario": "s2",
+  "arm": "B",
+  "rep": 4
+ },
+ "r21": {
+  "scenario": "s3",
+  "arm": "A",
+  "rep": 1
+ },
+ "r22": {
+  "scenario": "s3",
+  "arm": "B",
+  "rep": 4
+ },
+ "r23": {
+  "scenario": "s2",
+  "arm": "A",
+  "rep": 4
+ },
+ "r24": {
+  "scenario": "s2",
+  "arm": "A",
+  "rep": 2
+ }
+}

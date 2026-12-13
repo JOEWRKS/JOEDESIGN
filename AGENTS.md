@@ -1,6 +1,24 @@
 # JOEDESIGN repository
 
-## T045 2.0.2: ATELIER 실사용 마찰 (2026-11-26, 현재)
+## T046 ATELIER 사후 검토 결함 10건 (2026-12-13, 현재)
+
+- 지시: 부모 세션 위임 과제다.
+  - 1차(사용자 지시 2026-12-13): 결함은 모두 고친다, 결함마다 재현 시험(v2.0.2는 실패, 수정본은 통과), 선택 단계는 건너뛸 수 없는 관문으로.
+  - 2차: ATELIER 자료는 공개 저장소 밖으로(사용자 "로컬에만"), 닫을 수 있는 한계 닫기, 대조군 행동 시험(24회 + 블라인드 채점 3, 사용자가 크기 수락).
+  - 브랜치는 `claude/atelier-postmortem-fixes-030ded`(워크트리)이고, ATELIER는 읽기만 한다.
+- 변경:
+  - report-check `analyze()` 관문: R8~R16, P1~P3, 도장 접미사 ` none-ran`/` open N`, `--verify` exit 3, `--audit`, `--project`. `seen:`은 파일 이름과 구체적 관찰을 요구, motion watched 결과와 같은 줄 수치가 어긋나면 열림.
+  - 새 스크립트 `page-audit.mjs`(검색 등 기능 도달성 포함), `filmstrip.mjs`(휠·스와이프·시간, clip-path 표본).
+  - sample-pixels JPEG·WebP와 새 모드, doctor `claims_blocked`.
+  - SKILL.md "Gates" 절, DESIGN 템플릿 REACH 행·Report Form, conformance, CHANGELOG 미게시 절.
+- 자료: 공개 시험은 합성(`fixtures/postmortem-gates/`). 원래 자료는 `local/atelier-postmortem/`(gitignore), `tests/atelier-local.tests.mjs`가 있을 때만 돌고 없으면 22건 건너뜀을 센다. 미게시 이력은 aa82803 위 한 커밋으로 다시 만들었다.
+- 게이트:
+  - node 124/124(로컬 자료 없으면 102 + 건너뜀 22), python 150 OK(건너뜀 2).
+  - 274개 형식 규칙 지적 수는 v2.0.2와 같다.
+  - 행동 시험 24회: 채점 통과 v2.0.2 11/12, 수정본 10/12(우위 없음). 수정본 보고 11/12가 열린 항목으로 완료를 막음. 기록은 evals/atelier-postmortem-20261213/report.md.
+- 완료 순서: 로컬 커밋까지 한다. push·태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤에 한다.
+
+## T045 2.0.2: ATELIER 실사용 마찰 (2026-11-26)
 
 - 지시: 부모 세션 위임 과제 "JOEDESIGN 2.0.2". 사용자가 2026-11-26에 범위를 확정했다: ATELIER `Library/tool-friction-review.md` 묶음 H·I와 `TOOL-FRICTION.md` 끝 JOEDESIGN 줄 다섯. 브랜치 `v2.0.2`(워크트리)에서 작업한다. ATELIER는 읽기만 한다.
 - 변경 일곱 가지:

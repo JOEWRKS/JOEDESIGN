@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>nav without a narrow route</title>
+<style>
+* { box-sizing: border-box; margin: 0; } body { font: 16px/24px system-ui, sans-serif; }
+header { height: 56px; display: flex; align-items: center; gap: 24px; padding: 0 16px; border-bottom: 1px solid #e5e5e5; }
+nav ul { display: flex; gap: 20px; list-style: none; padding: 0; } nav a, .account a { color: #111; text-decoration: none; line-height: 44px; display: inline-block; }
+.account { margin-left: auto; display: flex; gap: 12px; }
+main { padding: 32px 16px; }
+@media (max-width: 767px) { nav { display: none; } .account .login { display: none; } }
+</style></head>
+<body><header><a href="/" class="logo">SHOP</a>
+<nav aria-label="Categories"><ul><li><a href="/shop?tab=coats">coats</a></li><li><a href="/shop?tab=tops">tops</a></li>
+<li><a href="/shop?tab=bottoms">bottoms</a></li><li><a href="/shop?tab=dresses">dresses</a></li><li><a href="/shop?tab=offers">offers</a></li></ul></nav>
+<div class="account"><a class="login" href="/login">Log in</a><a href="/cart" aria-label="Cart">Cart</a></div></header>
+<main><h1>New in</h1><p>Product cards</p></main></body></html>

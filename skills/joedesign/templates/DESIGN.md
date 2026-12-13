@@ -74,8 +74,12 @@ checkout (Rev 3) | ... | ... | -->
 
 <!-- The full worked example: references/conformance.md, "Rule rows across revisions". -->
 
+<!-- REACH is a default row: every destination the widest header offers must be reachable
+at every size (a link or a menu); `scripts/page-audit.mjs` measures it. Keep it. -->
+
 | Rule | Check | Spot check | Layouts | Sizes | States | Unmeasured | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| REACH every header destination reachable at every size, by a visible link or a menu | page-audit reach | not spot-checked | every screen with the header | 360, 390, 768, 1024, 1440 | default, menu open | real touch device | - |
 
 ## Report Form
 
@@ -112,14 +116,30 @@ changes; a matching pair is a design decision. A differing pair the approved
 definition already decided ends its after line with `decided in rev N DEC-xxx` (that
 revision and decision or record ID), e.g. `after: account entry | guest menu 로그인 /
 주문 조회 | top bar — decided in JOEFLOW rev19 DEC-061`, and is not pending.
+Removing or replacing an element (a still for a video, a static block for a pinned one)
+also writes these lines with a fourth cell for the element's behaviour (`pinned hold, card
+shrink (D12–D14)`, `none`), and a line `affected rows: <rule IDs that render it>`, each
+re-run in this report; a behaviour that disappears is a differing pair.
+
+A report that changes what the screen shows names its work kind in one line (`work kind:
+local repair`, `material`, `new direction`, `review only`, `no visual change`) and its list
+holds a `composition` line (full-page captures at the narrowest and widest size, with
+`seen:` naming the capture file and what it shows), a `page-audit` line, and, for motion, a `motion watched` line
+from a filmstrip; material and new-direction work add a `critique` line and one line per
+specialist (`run` with its SKILL.md path and sha256, or `not run`). Generated or re-cut
+media adds `## Shot map`: `shot | reference frame (file or URL + time) | match | camera`.
+Whatever stays open (findings, FAIL, not run) is named under 남은 문제; the stamp then
+ends ` open N` and the work is not complete. A turn with no design check after a visible
+change lists that change as unverified (미검증), its stamp ending ` none-ran open 1`.
 
 Report order (this paragraph is the one place that sets it): (1) when the project
 reports in the six lines 작업, 업데이트 파일, 이슈, 해결, 남은 문제, 다음 작업
 (JOENESS), those six lines open the report, where JOENESS reads them; (2) next, the
 line `design check results:` and the list under it (or `design checks: none ran`);
-(3) `## Display before/after` when the change has one; (4) any explanation
+(3) `## Display before/after` and `## Shot map` when the change has them; (4) any explanation
 paragraphs, each outcome sentence with its parenthesis; (5) when the report is
-stamped, the `report-check: ok <chars> chars <sha8>` line, always the last line.
+stamped, the `report-check: ok <chars> chars <sha8>` line (with ` none-ran` / ` open N`
+when the check adds them), always the last line.
 Without the six lines the report starts at (2); a one-line title may precede (1).
 No summary paragraph before (1) and no paragraph between (1) and (2): a summary or question goes in (4) (여섯 줄 앞에 요약 문단을 두지 않고, 여섯 줄과 결과 목록 사이에 문단을 두지 않는다).
 

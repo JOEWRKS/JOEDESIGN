@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>header search moved into the narrow menu</title>
+<style>
+* { box-sizing: border-box; margin: 0; } body { font: 16px/24px system-ui, sans-serif; }
+header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid #e5e5e5; }
+a { color: #111; text-decoration: none; line-height: 44px; display: inline-block; }
+.wide-search { margin-left: auto; } input[type="search"] { height: 40px; width: 240px; padding: 0 12px; }
+.menu-button { display: none; width: 44px; height: 44px; border: 0; background: none; font-size: 24px; }
+#menu { position: fixed; inset: 56px 0 0 0; background: #fff; padding: 24px 16px; } #menu[hidden] { display: none; }
+#menu input[type="search"] { width: 100%; }
+main { padding: 32px 16px; }
+@media (max-width: 767px) { .wide-search { display: none; } .menu-button { display: block; } .cart { margin-left: auto; } }
+</style></head>
+<body><header><button class="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu">&#9776;</button>
+<a href="/" class="logo">SHOP</a><a href="/shop">Shop</a>
+<form class="wide-search" role="search" action="/search"><input type="search" name="q" aria-label="Search products" placeholder="Search"></form>
+<a class="cart" href="/cart">Cart</a></header>
+<div id="menu" hidden><form role="search" action="/search"><input type="search" name="q" aria-label="Search products" placeholder="Search"></form></div>
+<main><h1>New in</h1><p>Product cards</p></main>
+<script>
+const b = document.querySelector('.menu-button'), m = document.getElementById('menu');
+b.addEventListener('click', () => { const open = m.hidden; m.hidden = !open; b.setAttribute('aria-expanded', String(open)); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+</script></body></html>

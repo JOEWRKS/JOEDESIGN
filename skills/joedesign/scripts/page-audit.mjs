@@ -1,0 +1,307 @@
+#!/usr/bin/env node
+// Whole-page audit of one local page at several sizes, over the DevTools protocol (same browser
+// launch as capture-cdp.mjs; Node 22+, installed Chrome or Edge, nothing to install).
+//
+//   node page-audit.mjs --url http://localhost:5173/ --sizes 1440x900,390x844,360x640 --out <dir>
+//        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH]
+//
+// What it reads, at every size (2.1.0 postmortem gates; each check is a defect class that measured
+// rule rows had passed):
+//   capture  one full-page PNG per size and one viewport PNG per scroll position: the captures the
+//            report's `composition` line must name and describe
+//   rhythm   adjacent sections that repeat one composition (same background, same media side and
+//            shape, same column count)
+//   clip     visible text cut by a clip edge (clip-path inset, overflow hidden/clip, the viewport) at
+//            each scroll position
+//   reach    every destination linked from the header or navigation at the widest size, and every
+//            function offered there that is not a link (search; named header buttons such as a cart),
+//            is reachable at every other size: visible and hit-testable, or inside a menu that a
+//            visible toggle opens
+// Scrollable containers (overflow auto/scroll) are not clip edges: a rail's peeking card is a design.
+// Output: <out>/<name>-audit.json and one suggested results line. Exit 0 no findings, 1 findings,
+// 2 usage or browser error. It reports what it read; whether a finding is a defect is the reader's call,
+// and a finding left open is listed under remaining work.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { launch, allowedUrl } from './capture-cdp.mjs';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const frames = (page, n = 2) => page.evaluate(`new Promise((r) => { let k = ${n}; const f = () => (--k ? requestAnimationFrame(f) : r(true)); requestAnimationFrame(f); })`);
+
+// --- in-page readers (strings evaluated in the page) ---
+
+export const RHYTHM_JS = `(() => {
+  const main = document.querySelector('main') || document.body;
+  let kids = [...main.children];
+  if (kids.length === 1 && kids[0].children.length > 1) kids = [...kids[0].children];
+  const vis = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    return s.display !== 'none' && s.visibility !== 'hidden' && r.height >= 120 && r.width > 0; };
+  const bgOf = (e) => { for (let n = e; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor;
+    if (c && !/rgba\\(\\s*0,\\s*0,\\s*0,\\s*0\\s*\\)|transparent/.test(c)) return c.replace(/\\s+/g, ''); } return 'rgb(255,255,255)'; };
+  const isMedia = (e) => e.matches('img,video,picture,canvas,svg,[role="img"]') || getComputedStyle(e).backgroundImage !== 'none';
+  const out = [];
+  kids.filter(vis).forEach((sec, index) => {
+    const box = sec.getBoundingClientRect();
+    let media = null, area = 0;
+    for (const e of sec.querySelectorAll('*')) { if (!isMedia(e)) continue; const r = e.getBoundingClientRect();
+      const a = r.width * r.height; if (a > area) { area = a; media = r; } }
+    let side = 'none', aspect = 0;
+    if (media && area >= 0.15 * box.width * box.height) {
+      const c = media.left + media.width / 2 - (box.left + box.width / 2);
+      side = c < -0.1 * box.width ? 'left' : c > 0.1 * box.width ? 'right' : media.top + media.height / 2 < box.top + box.height / 2 ? 'top' : 'bottom';
+      aspect = Math.round((media.width / media.height) * 10) / 10;
+    }
+    const lefts = new Set([...sec.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width >= 0.2 * box.width && r.height > 0)
+      .map((r) => Math.round(r.left / 8)));
+    const id = sec.id ? '#' + sec.id : sec.tagName.toLowerCase() + (sec.className && typeof sec.className === 'string' ? '.' + sec.className.trim().split(/\\s+/).join('.') : '');
+    out.push({ index, id, top: Math.round(box.top + scrollY), height: Math.round(box.height), bg: bgOf(sec), side, aspect, columns: lefts.size });
+  });
+  return out;
+})()`;
+
+export const CLIP_JS = `(() => {
+  const W = innerWidth, H = innerHeight, found = [];
+  const px = (v, size) => v.endsWith('%') ? parseFloat(v) / 100 * size : parseFloat(v) || 0;
+  const label = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/)[0] : '');
+  const clipsOf = (el) => { const list = [];
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const s = getComputedStyle(n), b = n.getBoundingClientRect();
+      if (s.textOverflow === 'ellipsis') return null; // deliberate truncation
+      const m = /^inset\\((.*)\\)$/.exec(s.clipPath || '');
+      if (m) { const v = m[1].split(/\\s+round\\s+/)[0].trim().split(/\\s+/);
+        const [t, r = t, bo = t, l = r] = v; list.push({ by: label(n) + ' clip-path', l: b.left + px(l, b.width), r: b.right - px(r, b.width), t: b.top + px(t, b.height), b: b.bottom - px(bo, b.height), y: true }); }
+      const ox = s.overflowX, oy = s.overflowY;
+      if (/hidden|clip/.test(ox) || /hidden|clip/.test(oy)) {
+        const bl = parseFloat(s.borderLeftWidth), br = parseFloat(s.borderRightWidth), bt = parseFloat(s.borderTopWidth), bb = parseFloat(s.borderBottomWidth);
+        list.push({ by: label(n) + ' overflow', l: /hidden|clip/.test(ox) ? b.left + bl : -1e9, r: /hidden|clip/.test(ox) ? b.right - br : 1e9,
+          t: /hidden|clip/.test(oy) ? b.top + bt : -1e9, b: /hidden|clip/.test(oy) ? b.bottom - bb : 1e9, y: true });
+      }
+      if (/auto|scroll/.test(ox) && n.scrollWidth > n.clientWidth + 1) return null; // a scroller: peeking is a design
+    }
+    list.push({ by: 'viewport', l: 0, r: W, t: -1e9, b: 1e9, y: false });
+    return list; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent.replace(/\\s+/g, ' ').trim();
+    if (!text || !node.parentElement) continue;
+    const ps = getComputedStyle(node.parentElement);
+    if (ps.visibility === 'hidden' || parseFloat(ps.opacity) === 0 || node.parentElement.closest('[hidden],[aria-hidden="true"],script,style,noscript')) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H);
+    if (!rects.length) continue;
+    const clips = clipsOf(node.parentElement);
+    if (!clips) continue;
+    for (const r of rects) {
+      for (const c of clips) {
+        if (r.right <= c.l || r.left >= c.r || (c.y && (r.bottom <= c.t || r.top >= c.b))) continue; // wholly outside: hidden, not cut
+        const cut = r.left < c.l - 1 ? ['left', r.left, c.l] : r.right > c.r + 1 ? ['right', r.right, c.r]
+          : c.y && r.top < c.t - 1 ? ['top', r.top, c.t] : c.y && r.bottom > c.b + 1 ? ['bottom', r.bottom, c.b] : null;
+        if (cut) { found.push({ text: text.slice(0, 48), edge: cut[0], text_at: Math.round(cut[1]), clip_at: Math.round(cut[2]), by: c.by }); break; }
+      }
+    }
+  }
+  const seen = new Set();
+  return found.filter((f) => { const k = f.text + f.by + f.edge; if (seen.has(k)) return false; seen.add(k); return true; });
+})()`;
+
+export const NAV_JS = `(() => {
+  const links = [...document.querySelectorAll('header a[href], nav a[href], [role="navigation"] a[href]')];
+  const seen = new Map();
+  for (const a of links) { const u = new URL(a.href, location.href); if (u.origin !== location.origin && u.protocol !== 'file:') continue;
+    const key = u.pathname + u.search; if (key === location.pathname + location.search) continue;
+    if (!seen.has(key)) seen.set(key, (a.getAttribute('aria-label') || a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40)); }
+  // functions that are not links: search, and named header buttons (cart, account), keyed fn:<name>
+  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const search = /search|검색/i;
+  const fields = [...document.querySelectorAll('input, [role="search"], [role="searchbox"]')].filter((e) => vis(e) && (e.type === 'search' || e.closest('[role="search"]') || e.getAttribute('role') === 'searchbox' || search.test(name(e) + ' ' + (e.name || ''))));
+  const buttons = [...document.querySelectorAll('header button, header [role="button"], nav button')].filter((b) => vis(b) && name(b) && !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-controls') && !/menu|메뉴|☰|≡/i.test(name(b)));
+  const fns = [];
+  if (fields.length || buttons.some((b) => search.test(name(b)))) fns.push({ href: 'fn:search', text: 'search' });
+  for (const b of buttons) if (!search.test(name(b)) && !fns.some((f) => f.text === name(b))) fns.push({ href: 'fn:' + name(b), text: name(b) });
+  return [...[...seen].map(([href, text]) => ({ href, text })), ...fns];
+})()`;
+
+// which of the given destinations a person can reach now: a visible, hit-testable link (below the fold counts)
+export const reachJs = (dests) => `(() => {
+  const want = ${JSON.stringify(dests.map((d) => d.href))};
+  const ok = (a) => { const s = getComputedStyle(a), r = a.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || s.visibility === 'hidden' || a.closest('[hidden],[inert]')) return false;
+    for (let n = a; n; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || parseFloat(c.opacity) === 0) return false; }
+    if (r.right <= 0 || r.left >= innerWidth) return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (y < 0 || y > innerHeight) return true;
+    const hit = document.elementFromPoint(Math.min(Math.max(x, 0), innerWidth - 1), y);
+    return !!hit && (hit === a || a.contains(hit) || hit.contains(a)); };
+  const all = [...document.querySelectorAll('a[href]')];
+  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const fn = (h) => { const want = h.slice(3);
+    if (want === 'search') { const search = /search|검색/i;
+      return [...document.querySelectorAll('input, [role="searchbox"], button, [role="button"], a[href]')].some((e) => ok(e) &&
+        (e.type === 'search' || e.closest('[role="search"]') || e.getAttribute('role') === 'searchbox' || search.test(name(e) + ' ' + (e.name || '')))); }
+    return [...document.querySelectorAll('button, [role="button"], a[href]')].some((e) => ok(e) && name(e) === want); };
+  return want.filter((h) => h.startsWith('fn:') ? !fn(h) : !all.some((a) => { const u = new URL(a.href, location.href); return u.pathname + u.search === h && ok(a); }));
+})()`;
+
+// visible menu toggles, marked so the driver can click them with a real pointer
+export const TOGGLES_JS = `(() => {
+  const named = /menu|메뉴|☰|≡|navigation|\\bnav\\b|카테고리|전체\\s*메뉴/i;
+  const cands = [...document.querySelectorAll('button, [role="button"], summary, a[aria-controls], a[aria-expanded]')];
+  let i = 0;
+  return cands.filter((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b);
+      if (r.width < 1 || r.height < 1 || s.visibility === 'hidden' || s.display === 'none') return false;
+      const name = (b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '');
+      return b.hasAttribute('aria-expanded') || b.hasAttribute('aria-controls') || b.hasAttribute('aria-haspopup') || named.test(name); })
+    .map((b) => { b.dataset.joedesignToggle = String(i); return { index: i++, name: (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 30) }; });
+})()`;
+
+async function reachAt(page, dests) {
+  let missing = dests;
+  let left = await page.evaluate(reachJs(missing));
+  missing = dests.filter((d) => left.includes(d.href));
+  const via = {};
+  if (!missing.length) return { unreachable: [], via };
+  const toggles = await page.evaluate(TOGGLES_JS);
+  for (const t of toggles) {
+    if (!missing.length) break;
+    try { await page.click(`[data-joedesign-toggle="${t.index}"]`); } catch { continue; }
+    await sleep(350);
+    left = await page.evaluate(reachJs(missing));
+    for (const d of missing) if (!left.includes(d.href)) via[d.href] = `menu "${t.name}"`;
+    missing = missing.filter((d) => left.includes(d.href));
+    await page.press('Escape');
+    await sleep(150);
+    const open = await page.evaluate(`document.querySelector('[data-joedesign-toggle="${t.index}"]')?.getAttribute('aria-expanded')`);
+    if (open === 'true') { try { await page.click(`[data-joedesign-toggle="${t.index}"]`); } catch { /* already gone */ } await sleep(150); }
+  }
+  return { unreachable: missing, via, toggles: toggles.map((t) => t.name) };
+}
+
+export function rhythmFindings(sections) {
+  const out = [];
+  for (let i = 1; i < sections.length; i += 1) {
+    const a = sections[i - 1], b = sections[i];
+    if (a.side === 'none' || b.side === 'none') continue;
+    if (a.bg === b.bg && a.side === b.side && a.aspect === b.aspect && a.columns === b.columns) {
+      out.push({ sections: [a.id, b.id], repeat: `media ${a.side} ${a.aspect}, ${a.columns} column(s), background ${a.bg}` });
+    }
+  }
+  return out;
+}
+
+const sha = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const rel = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
+
+export async function audit(options) {
+  const url = allowedUrl(options.url);
+  const out = path.resolve(options.out);
+  fs.mkdirSync(out, { recursive: true });
+  const sizes = [...options.sizes].sort((a, b) => b[0] - a[0]);
+  const browser = await launch(options.executable);
+  const result = { url: url.href, browser: browser.product, dpr: options.dpr, scroll: options.scroll, sizes: [], findings: 0 };
+  let dests = null;
+  try {
+    for (const [width, height] of sizes) {
+      const page = await browser.page();
+      const size = `${width}x${height}`;
+      const entry = { size, captures: [], rhythm: [], clip: [], reach: [] };
+      try {
+        await page.setup({ width, height, dpr: options.dpr });
+        await page.goto(url.href, options.settle);
+        entry.stylesheets = await page.stylesheets();
+        const full = path.join(out, `${options.name}-${size}-full.png`);
+        await page.shot(full, { full: true });
+        entry.captures.push({ path: rel(full), sha256: sha(full), kind: 'full page' });
+        entry.sections = await page.evaluate(RHYTHM_JS);
+        entry.rhythm = rhythmFindings(entry.sections);
+        for (const y of options.scroll) {
+          await page.evaluate(`window.scrollTo(0, ${y})`);
+          await frames(page, 3);
+          await sleep(120);
+          const shot = path.join(out, `${options.name}-${size}-y${y}.png`);
+          await page.shot(shot);
+          entry.captures.push({ path: rel(shot), sha256: sha(shot), kind: `viewport at scroll ${y}` });
+          for (const f of await page.evaluate(CLIP_JS)) entry.clip.push({ scroll: y, ...f });
+        }
+        await page.evaluate('window.scrollTo(0, 0)');
+        await frames(page, 2);
+        if (dests === null) {
+          dests = await page.evaluate(NAV_JS);
+          entry.destinations = dests;
+        } else if (dests.length) {
+          const r = await reachAt(page, dests);
+          entry.reach = r.unreachable.map((d) => ({ href: d.href, text: d.text, why: r.toggles?.length ? `not in any menu (${r.toggles.join(', ')})` : 'no visible link and no menu toggle' }));
+          entry.reached_via_menu = r.via;
+        }
+        entry.page_errors = [...page.errors];
+      } finally {
+        page.close();
+      }
+      result.findings += entry.rhythm.length + entry.clip.length + entry.reach.length;
+      result.sizes.push(entry);
+    }
+  } finally {
+    await browser.close();
+  }
+  return result;
+}
+
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+export function summarize(result, jsonPath) {
+  const lines = [];
+  for (const s of result.sizes) {
+    for (const r of s.rhythm) lines.push(`${s.size} rhythm: ${r.sections.join(' then ')} repeat one composition (${r.repeat})`);
+    for (const c of s.clip) lines.push(`${s.size} clip at scroll ${c.scroll}: "${c.text}" ${c.edge} edge at ${c.text_at}, cut by ${c.by} at ${c.clip_at}`);
+    for (const r of s.reach) lines.push(`${s.size} reach: ${safeDecode(r.href)} "${r.text}" ${r.why}`);
+  }
+  const n = result.sizes.length;
+  lines.push(`suggested line: page-audit | ${result.findings} finding(s) | ${n} size${n === 1 ? '' : 's'} x ${result.scroll.length} scroll position(s) | rendered | ${jsonPath}`);
+  lines.push(`captures to read for the composition line: ${result.sizes.map((s) => s.captures[0]?.path).join(', ')}`);
+  return lines.join('\n');
+}
+
+function parseArgs(argv) {
+  const o = { sizes: [[1440, 900], [390, 844]], dpr: 1, scroll: [0], settle: 500, name: 'page' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    const v = () => { i += 1; if (i >= argv.length) throw new Error(`${a} needs a value`); return argv[i]; };
+    if (a === '--url') o.url = v();
+    else if (a === '--out') o.out = v();
+    else if (a === '--sizes') {
+      o.sizes = v().split(',').map((s) => s.split('x').map(Number));
+      if (o.sizes.some((s) => s.length !== 2 || s.some((n) => !Number.isInteger(n) || n < 1))) throw new Error('--sizes is WxH,WxH');
+    } else if (a === '--scroll') {
+      o.scroll = v().split(',').map(Number);
+      if (o.scroll.some((n) => !Number.isFinite(n) || n < 0)) throw new Error('--scroll is y,y,y (pixels)');
+    } else if (a === '--dpr') o.dpr = Number(v());
+    else if (a === '--settle') o.settle = Number(v());
+    else if (a === '--name') o.name = v();
+    else if (a === '--browser') o.executable = v();
+    else throw new Error(`unknown option ${a}`);
+  }
+  if (!o.url || !o.out) throw new Error('--url and --out are required');
+  return o;
+}
+
+async function main(argv) {
+  let options;
+  try { options = parseArgs(argv); } catch (error) {
+    process.stderr.write(`page-audit: ${error.message}\nusage: node page-audit.mjs --url URL --out DIR [--sizes 1440x900,390x844] ` +
+      '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH]\n');
+    return 2;
+  }
+  const result = await audit(options);
+  const jsonPath = path.join(path.resolve(options.out), `${options.name}-audit.json`);
+  fs.writeFileSync(jsonPath, `${JSON.stringify(result, null, 1)}\n`);
+  process.stdout.write(`${summarize(result, rel(jsonPath))}\n`);
+  return result.findings ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
+    process.stderr.write(`page-audit: ${error.message}\n`);
+    process.exitCode = 2;
+  });
+}

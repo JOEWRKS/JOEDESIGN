@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>hero card shrink (clip-path only)</title>
+<style>* { margin: 0; } .track { height: 2600px; } .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #f4f1ec; }
+.card { position: absolute; inset: 0; background: #6b5d4f; clip-path: inset(0px); } .after { height: 600px; }</style></head>
+<body><div class="track"><div class="stage"><div class="card"></div></div></div><div class="after"></div>
+<script>
+const card = document.querySelector('.card');
+const track = document.querySelector('.track');
+let target = 0, shown = 0;
+const progress = () => Math.min(1, Math.max(0, scrollY / (track.offsetHeight - innerHeight)));
+addEventListener('scroll', () => { target = progress(); }, { passive: true });
+const tick = () => {
+  shown += (target - shown) * 0.12; if (Math.abs(target - shown) < 0.0005) shown = target;
+  card.style.clipPath = `inset(${(shown * 64).toFixed(2)}px ${(shown * 48).toFixed(2)}px round ${(shown * 16).toFixed(2)}px)`;
+  requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
+</script></body></html>

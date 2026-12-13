@@ -1,5 +1,48 @@
 # JOEDESIGN 업데이트 내역
 
+## 미게시 (2.1.0 후보) — ATELIER 사후 검토 결함 10건: 건너뛸 수 없는 보고 관문 (2026-12-13)
+
+- 게시하지 않았다. VERSION은 2.0.2 그대로다. 태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤의 일이다.
+
+출처: ATELIER 사후 검토가 찾은 JOEDESIGN 결함 10건이다(부모 세션 위임, 사용자 지시 2026-12-13: 결함은 모두 고치고, 결함마다 재현 시험을 둔다. 2.0.2는 실패하고 수정본은 통과해야 한다). ATELIER 자료는 사용자 지시("로컬에만")로 저장소에 넣지 않았다. 공개 시험은 합성 자료로 같은 결함을 재현한다. 보고: [report.md](evals/atelier-postmortem-20261213/report.md).
+
+### 바뀐 것
+
+- **report-check 관문.** 새 함수 `analyze()`를 넣었고, 기존 형식 규칙 R1~R7(`check()`)은 그대로다.
+  - 새 규칙: R8 작업 종류, R9 전 페이지 구성 읽기, R10 page-audit, R11 모션 관찰, R12 비평(FAIL·미실행은 재비평 통과 또는 사용자 수용 인용까지 열림), R13 샷 맵, R5 확장(제거·교체의 동작 칸과 영향 행), R14 전문 스킬(실행이면 SKILL.md 경로와 해시, 아니면 열림), R15 미검사 시각 변경, R16 열린 항목은 남은 문제에 둔다.
+  - 프로젝트 규칙(`--project`, 기본은 DESIGN.md가 있는 현재 폴더): P1 REACH 행, P2 결정 Dn의 규칙 행, P3 연속 미검사.
+  - 열린 항목이 있으면 도장 끝에 ` open N`이 붙는다. 미검사면 ` none-ran`이 붙는다. `--verify`는 이때 3으로 끝난다(완료 아님). 도장 앞부분 `report-check: ok <chars> chars <sha8>`은 그대로다.
+  - `--audit TASK.md`가 미검사 시각 변경 턴, 그 연속, 검증할 수 없는 도장을 나열한다.
+  - R5 same-content 꼬리(`— same content, design decision`)를 받는다(마찰 2026-12-06). filmstrip 출력 "moved on N of M frames"는 재배치로 읽지 않는다.
+  - composition·motion watched 줄의 `seen:`은 파일 이름과 구체적 관찰을 담아야 한다. "looks good", "정상" 같은 판정어만 있으면 거부한다.
+  - motion watched 줄의 결과가 even인데 같은 줄이 uneven이나 절반 미만 움직임("5 of 100 frames")을 적으면 열린 항목으로 둔다(행동 시험에서 도구 판정을 덮어쓴 1건이 나온 뒤 추가).
+- **새 스크립트 `scripts/page-audit.mjs`.** 설치된 Chrome·Edge를 CDP로 몰아 다음을 낸다: 전 페이지 캡처, 섹션 구성 반복, 잘린 글자, 좁은 화면에서 헤더 목적지와 링크 아닌 기능(검색, 이름 있는 헤더 버튼)에 닿는지(메뉴 토글을 눌러 확인). 제안 줄도 출력한다.
+- **새 스크립트 `scripts/filmstrip.mjs`.** 추적 요소의 상자·transform·opacity·clip-path·filter를 매 프레임 표본으로 잰다(휠, 손가락 스와이프 `--swipe`, 또는 시간 제스처). clip-path는 행동 시험에서 inset 축소가 움직임으로 잡히지 않던 것을 보고 더했다. 접촉 시트를 만들고, 움직인 프레임 비율과 가장 큰 한 걸음으로 `even`/`uneven`을 낸다. 프레임 시간만으로는 고르지 않은 스크럽을 구별하지 못한다는 것을 대조로 보였다.
+- **sample-pixels.**
+  - JPEG·WebP 캡처를 읽는다(설치된 Chrome·Edge로 해독, 색 변환 끔). 2.0.2는 "not a PNG file"로 거절했다(마찰 2026-11-27, 12-05).
+  - `--ink`(사진 위 글자 아래 바탕과 최악 대비)를 넣었다.
+  - 한 색 영역은 그 색으로 읽는다(포커스 링 띠).
+  - 기대색이 영역을 채우면 띠 모드로 읽는다.
+  - 기대색이 바탕과 가까우면 임계값을 낮춘다(마찰 2026-11-26~28).
+- **doctor `claims_blocked`.** 없는 전문 스킬마다 막히는 주장과 써야 할 결과 줄을 낸다.
+- **문서.**
+  - SKILL.md에 "Gates the report check enforces" 절을 넣었고, 포커스 링·`--ink` 두 문장과 doctor 한 문장을 더했다.
+  - templates/DESIGN.md에 기본 REACH 행을 넣었다. Report Form에는 동작 칸·작업 종류·관문 줄·Shot map·도장 접미사를 더했다.
+  - conformance.md에 관문과 JOENESS 소비 계약(exit 0만 완료)을 적었다.
+- **시험.**
+  - `tests/postmortem-gates.tests.mjs` 40건이 합성 자료(`fixtures/postmortem-gates/`: 가상의 가게, 페이지, 이미지)로 결함별 대조군(v2.0.2 태그) 실패와 수정 통과를 고정한다.
+  - `tests/atelier-local.tests.mjs` 22건은 사용자 기계의 `local/atelier-postmortem/`(gitignore)이 있을 때만 원래 ATELIER 자료로 같은 대조를 돌린다. 없으면 22건을 건너뛰었다고 세어 알린다.
+
+- **행동 시험.** 합성 장면 3개 × 팔 2개(v2.0.2, 수정본) × 4회 = Opus 실행 24회와 블라인드 채점 3회. 채점 통과는 v2.0.2 11/12, 수정본 10/12로 수정본의 행동 우위는 보이지 않았다. 수정본 보고는 12/12가 새 관문을 통과했고 11/12가 열린 항목으로 완료를 막았다. v2.0.2 보고는 12/12가 새 관문에 걸렸다. 자세한 표: [report.md](evals/atelier-postmortem-20261213/report.md).
+
+### 남은 한계
+
+- 관문은 글을 읽는다. `seen:`에 적힌 것을 사람이 실제로 봤는지는 증명하지 못한다. 구체적 관찰과 파일 이름을 요구할 뿐이다.
+- 행동 시험에서 수정본이 채점 통과율을 올리지 못했다. 보고 형식과 완료 차단은 바뀌었지만, 거짓 주장(1건)과 완료 표기(1건)는 관문 밖에서 나왔다.
+- 시험 뒤 고친 두 가지(R11 결과-수치 일치, filmstrip clip-path)는 회귀 시험만 거쳤고 행동 시험은 하지 않았다.
+- 기존 보고 274개 중 2.0.2에서 깨끗하던 56개는 모두 새 줄(R8·R9·R10 등)이 없어 지적을 받는다. 이미 보낸 보고를 다시 도장하지는 않는다.
+- JOENESS가 exit 3과 새 접미사를 완료 차단으로 소비하는지는 그쪽 세션 몫이다.
+
 ## 2.0.2 — ATELIER 실사용 마찰: 색·모션 관측, report-check R3·R5, 출처 관측 범위, 전문 스킬, Playwright 없는 수집기, 규칙 행 병합 (2026-11-26, T045)
 
 - 게시: 사용자 승인("추천대로 게시", 2026-11-26, 부모 세션이 직접 받음; 하위 세션이 대신 내린 결정 6건 중 허용 오차만 "그리고"로 바꾸고 나머지 확정) 뒤 태그 v2.0.2, GitHub Release, 개인 설치 갱신(영수증 evals/v2.0.2-tests-20261126/install-receipt-202.md). 릴리스 노트 [release-notes-v2.0.2.md](evals/v2.0.2-tests-20261126/release-notes-v2.0.2.md).

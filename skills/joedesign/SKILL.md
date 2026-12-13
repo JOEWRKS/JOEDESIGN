@@ -46,7 +46,8 @@ not establish skill use. C2 diagnoses conflict, uncertainty or recurring failure
 agent cannot load one that exists in another of those folders, apply it through a
 subagent that reads that SKILL.md in full and works only on the assigned claim; record
 the file path and its SHA-256 (doctor prints it) with the review. A specialist found
-nowhere is `not run` for that claim, never passed or replaced by a role label.
+nowhere is `not run` for that claim, never passed or replaced by a role label. Doctor's
+`claims_blocked` names the claim each missing specialist blocks and the results line to write.
 
 ## Decide the scope before making the screen
 
@@ -197,6 +198,42 @@ route. Continue independent authorized work without expanding an unproved direct
    workflow completion, certification and exact user acceptance remain distinct.
    User rejection remains REJECTED for that output; no counts or role labels erase it.
 
+## Gates the report check enforces
+
+`report-check.mjs` refuses a report that skips a step this work needs, and holds open
+(stamp ending ` open N`, `--verify` exit 3 = not complete) one whose step found a problem
+or did not run; open items are named under 남은 문제, never 해결. A report that changes or
+measures the screen says `work kind: local repair | material | new direction | review
+only | no visual change`. Visible changes then need:
+- `composition <page> | read | 390x844, 1440x900 full page | rendered | seen: <what leads,
+  what repeats, how sections meet> (captures a.png, b.png)`: one full-page capture per
+  size, the narrowest (≤480) and widest (≥1024) read by a person (`issues` stays open).
+  `seen:` names the file and what it shows; a verdict word ("looks good", 정상) fails.
+  The check reads text: it cannot prove a person looked, only that the claim is concrete.
+- `page-audit | N finding(s) | ...`: copy the line `scripts/page-audit.mjs` prints (full-page
+  captures, repeated section compositions, clipped text, header destinations and functions
+  such as search unreachable at narrow sizes); findings or `not run` stay open.
+- On a motion change, `motion watched | even|uneven | ... | seen: ... (sheet.png)` from
+  `scripts/filmstrip.mjs` (a tracked element's box, transform, opacity and clip-path sampled
+  every frame under a wheel, touch swipe or time gesture, with a contact sheet); frame time
+  alone is not motion evidence. Keep the tool's verdict: a result of even over a line that
+  reads uneven, or moved on under half its frames, stays open until watched again.
+- Material or new-direction work: a `critique` line, and one line per specialist
+  (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`). A FAIL or not-run
+  critique stays open until a passing `re-critique` line or `accepted by user: "<quote>"`,
+  and 다음 작업 names it.
+- Generated or re-cut media: a `## Shot map` table, `shot | reference frame (file or URL +
+  time) | match | camera`, every shot mapped to a reference before it is made.
+- Removing or replacing an element: before/after lines with a fourth cell for its
+  behaviour (pin, scrub, shrink, focus) and `affected rows: <IDs>`, each re-run.
+- `design checks: none ran` on a visible change passes only with 해결 없음 and the change
+  listed as unverified (stamp ` none-ran open 1`).
+With `--project DIR` (default: the current folder when it has DESIGN.md) the check also
+reads DESIGN.md (a REACH row at ≤480 must exist; each decision Dn the report names needs
+a rule row or `no rule row: <why>`) and TASK.md (a further zero-check visible turn after
+one is refused). `report-check.mjs --audit TASK.md` lists zero-check streaks and stamps
+whose saved report is missing, unstamped or does not match.
+
 ## Direct observation of colour and motion
 
 A colour rule's direct observation reads pixels from a capture, not computed styles.
@@ -214,6 +251,10 @@ observed where the browser emulates `prefers-reduced-motion: reduce` (`capture-c
 rules injected without the media condition (`--reduce-motion inject`) are an accepted
 substitute, and its lines say `rendered (reduce injected)`. Reading the rules in the
 stylesheet alone is `code`.
+A focus ring or chip that fills the region reads as that colour (`--expect` its colour);
+its contrast is with the ground outside the ring, not the control's fill. Light copy on
+a photo: `--ink #FFFFFF` reads the ground under the text and its worst contrast. JPEG and
+WebP captures are decoded through the installed Chrome or Edge; PNG needs only Node.
 
 ## Execution support
 

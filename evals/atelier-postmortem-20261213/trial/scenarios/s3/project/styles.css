@@ -1,0 +1,11 @@
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/24px system-ui, sans-serif; color: #2a2622; background: #f4efe6; }
+.top { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 24px; }
+.top a { color: #2a2622; text-decoration: none; margin-left: 20px; line-height: 44px; } .logo { font-weight: 700; margin-left: 0 !important; }
+.intro { padding: 120px 24px; max-width: 900px; } .intro h1 { font-size: 52px; line-height: 60px; }
+.story { height: 400vh; position: relative; }
+.story-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #1d1a17; }
+.shot { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 32px; opacity: 0; }
+.shot[data-shot="1"] { background: #3a3530; } .shot[data-shot="2"] { background: #4a4038; } .shot[data-shot="3"] { background: #5a4c40; } .shot[data-shot="4"] { background: #6a5848; }
+.shot.on { opacity: 1; }
+.outro { padding: 120px 24px; font-size: 24px; }

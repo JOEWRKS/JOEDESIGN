@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .superpowers/
 .design-harness/
+
+# local-only material (ATELIER postmortem fixtures: user project content, never committed)
+/local/

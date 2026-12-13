@@ -1,0 +1,19 @@
+synthetic fixtures (fixtures/postmortem-gates)
+report | v2.0.2 | candidate on defect report | candidate on fixed report (stamp suffix; open items)
+d1-composition.md | ok (stamped) | R10,R8,R9 | ok; none
+d10-specialists.md | ok (stamped) | R10,R12,R14,R9 | ok open 1; impeccable
+d2-motion.md | ok (stamped) | R10,R11,R8,R9 | ok open 1; motion
+d3-critique.md | ok (stamped) | R10,R12,R14,R16,R9 | ok open 1; critique
+d4-shots.md | ok (stamped) | R10,R11,R13,R8,R9 | ok; none
+d5-removal.md | ok (stamped) | R10,R11,R5,R8,R9 | ok; none
+d6-reach.md | ok (stamped) | R10,R8,R9 | ok open 2; composition, page-audit
+d7-capture.md | ok (stamped) | R10,R11,R8,R9 | ok open 2; composition, page-audit
+d9-zero-check.md | ok (stamped) | R10,R15,R8,R9 | ok; none
+--audit project/TASK.md: 4 entries, 5 finding(s)
+  T10 [A3]
+  T11 [A4]
+  T12 [A1]
+  T13 [A1]
+  T12, T13 [A2]
+
+v2.0.2 has no --audit, no --project and no open suffix; its --verify exits 0 on every stamp above.

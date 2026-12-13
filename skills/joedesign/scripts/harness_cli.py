@@ -91,6 +91,15 @@ def main(argv=None):
                   'collector': collector_sources(),
                   'note': 'Availability and file identity do not prove skill invocation or behavior.'}
         missing = [n for n, d in dependencies.items() if d['status'] == 'UNAVAILABLE' and n != 'joedesign']
+        # 2.1.0 (ATELIER postmortem): what each missing specialist leaves unproved, and the report line
+        # that keeps it open (report-check counts a `not run` specialist as an open item)
+        blocked = {'impeccable': 'craft and visual quality (structure, polish) review',
+                   'ui-ux-pro-max': 'content, input and recovery review',
+                   'web-design-guidelines': 'accessibility and responsive review',
+                   'react-best-practices': 'React performance review (only when applicable)',
+                   'optimize-web-animations': 'animation performance review (only when applicable)'}
+        result['claims_blocked'] = {n: {'claim': blocked[n], 'report_line': f'{n} | not run | - | - | not installed (doctor)'}
+                                    for n in missing if n in blocked}
         if missing:
             result['missing_specialists'] = (
                 'Not found: ' + ', '.join(missing) + '. A host whose agent cannot load one may apply it through '

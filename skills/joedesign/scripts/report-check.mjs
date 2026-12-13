@@ -74,10 +74,11 @@
 //   node report-check.mjs --verify SENT.md   (exit 0 when the stamp matches the text above it)
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { join, dirname, resolve } from 'node:path';
 
 const NONE_RAN = /design checks?:\s*none ran|디자인 검사\s*[:：]\s*(?:실행\s*안\s*함|없음|돌리지\s*않음)/i;
 const RESOLVED_LINE = /^\s*(?:[-*+]\s*)?\**\s*해결\s*\**\s*[:：]\s*(.*)$/;
-const STAMP_LINE = /^report-check: ok (\d[\d,]*) chars ([0-9a-f]{8})\s*$/;
+const STAMP_LINE = /^report-check: ok (\d[\d,]*) chars ([0-9a-f]{8})(?: none-ran)?(?: open \d+)?\s*$/;
 // R6: the JOENESS six report lines
 const SIX_LINE = /^\s*(?:[-*+]\s*)?\**\s*(작업|업데이트\s*파일|이슈|해결|남은\s*문제|다음\s*작업)\s*\**\s*[:：]/;
 const RESULTS_LABEL = /^\s*(?:[-*+]\s*)?\**\s*design check results\s*\**\s*[:：]/i;
@@ -88,10 +89,13 @@ export function normalize(text) {
   return text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
 }
 
-export function stamp(text) {
+// the stamp: length and SHA-256 prefix of the checked text, then ` none-ran` when no design check ran
+// and ` open <n>` when completion-blocking items remain (2.1.0)
+export function stamp(text, options = {}) {
   const t = normalize(text);
   const sha8 = createHash('sha256').update(t, 'utf8').digest('hex').slice(0, 8);
-  return `report-check: ok ${t.length.toLocaleString('en-US')} chars ${sha8}`;
+  const a = analyze(t, options);
+  return `report-check: ok ${t.length.toLocaleString('en-US')} chars ${sha8}${a.noneRan ? ' none-ran' : ''}${a.open.length ? ` open ${a.open.length}` : ''}`;
 }
 
 // split a sent report into the text above the stamp and the stamp line (null when absent)
@@ -149,7 +153,7 @@ const RELOCATE = new RegExp([
   /옮겼|옮김|옮겨\s*(?:놓|두|넣|달|붙|배치)|이동(?:시켰|했|함)|재배치/.source,
   /겹쳤|겹치게|겹칩니다|겹치는데|겹쳐\s*(?:띄|놓|두|배치|올|표시|얹|있)/.source,
   /숨겼|숨김\s*처리|숨기도록|합쳤|합침|병합/.source,
-  /\b(?:moved|relocated|repositioned|overlaid|merged|hid)\b|made\s+\S+\s+overlap/.source,
+  /\b(?:moved(?!\s+on\s+\d)|relocated|repositioned|overlaid|merged|hid)\b|made\s+\S+\s+overlap/.source, // not filmstrip's `moved on N of M frames`
 ].join('|'), 'i');
 // moving a file, a token, a CSS value, a check or a record is not moving something the user sees;
 // nor is a rule that already did so
@@ -215,6 +219,8 @@ const DECIDED = new RegExp([
   /\brev\s*\.?\s*\d+\s*[(（]?\s*[A-Z]{2,6}-\d{1,5}\s*[)）]?\s*(?:에서\s*)?결정/.source,
 ].join('|'));
 const DECIDED_TAIL = /\s*(?:[—–-]+\s*|[(（]\s*)?(?:decided in\b.*|rev\s*\.?\s*\d+\s*[(（]?\s*[A-Z]{2,6}-\d{1,5}.*결정.*|product decision pending.*|제품\s*결정\s*대기.*)$/i;
+// 2.1.0 (ATELIER friction 2026-12-06): the tail DESIGN.md's own pairs use is a note, not content
+const SAME_TAIL = /\s*(?:[—–-]+\s*|[(（]\s*)(?:same content|design decision|같은 내용|디자인 결정)[^|]*$/i;
 const NO_PENDING =/\b(?:no|not)\s+(?:a\s+)?product decision pending|(?:product decision pending|제품\s*결정\s*대기)[^.。\n]{0,12}(?:없|아님|아니|\bnone\b|\bno\b|\b0\b)/i;
 
 function baKey(s) {
@@ -355,6 +361,7 @@ export function check(text) {
         const last = cells.length - 1;
         const recorded = DECIDED.test(ba[2]) ? 'decided' : PENDING.test(ba[2]) && !NO_PENDING.test(ba[2]) ? 'pending' : '';
         if (recorded) cells[last] = cells[last].replace(DECIDED_TAIL, '').trim();
+        cells[last] = cells[last].replace(SAME_TAIL, '').trim(); // 2.1.0: `— same content, design decision`
         baLines.push([no, ba[1].toLowerCase(), cells, recorded]);
         return; // a before/after line is a record, not prose or a result row
       }
@@ -514,7 +521,481 @@ export function check(text) {
   return findings;
 }
 
-function verify(path) {
+// ---------------------------------------------------------------------------------------------
+// Completion gates (2.1.0, ATELIER postmortem 2026-12-13). The form rules above prove the shape of
+// a report; these make the steps the postmortem found skipped impossible to skip silently. Each gate
+// either finds an error (no stamp) or records an OPEN item: the report may be sent, its stamp says
+// `open <n>`, the items must be named under \uB0A8\uC740 \uBB38\uC81C, and `--verify` exits 3 (not complete) until a
+// later report closes them. See SKILL.md step 6 and the DESIGN template's Report Form.
+const LABEL = (words) => new RegExp(`^\\s*(?:[-*+]\\s*)?\\**\\s*(?:${words})\\s*\\**\\s*[:\uFF1A]\\s*(.*)$`, 'i');
+const CHANGED_LINE = LABEL('\uC5C5\uB370\uC774\uD2B8\\s*\uD30C\uC77C|\uBCC0\uACBD\\s*\uD30C\uC77C|\uBC14\uB010\\s*\uD30C\uC77C|changed(?:\\s+files)?|updated\\s+files|files\\s+changed');
+const WORK_LINE = LABEL('\uC791\uC5C5');
+const REMAINING_LINE = LABEL('\uB0A8\uC740\\s*\uBB38\uC81C|remaining(?:\\s+work)?');
+const NEXT_LINE = LABEL('\uB2E4\uC74C\\s*\uC791\uC5C5|next(?:\\s+work)?');
+const KIND_LINE = LABEL('work\\s*kind|\uC791\uC5C5\\s*\uC885\uB958');
+const AFFECTED_LINE = LABEL('affected\\s+rows|\uC601\uD5A5\\s*(?:\uBC1B\uB294\\s*)?\uD589');
+const VISUAL_FILE = /[\w@./{}*,-]*\.(?:css|scss|sass|less|tsx|jsx|vue|svelte|html?|svg|png|jpe?g|webp|avif|gif|mp4|webm|mov)\b/gi;
+const NOT_PRODUCT = /(?:^|[/`\s(])(?:work|captures?|evals?|fixtures?|tests?|__tests__|scripts)\//i;
+const MEDIA_WORD = /\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uB8E9\uBD81|\b(?:clips?|videos?|images?|stills?|photos?)\b/i;
+const KINDS = [
+  ['none', /no visual change|\uD654\uBA74\s*\uBCC0\uACBD\s*\uC5C6\uC74C|visual\s*change\s*none|\uBE44\uC2DC\uAC01/i],
+  ['review', /review only|\uAC80\uD1A0\uB9CC|\uB9AC\uBDF0\uB9CC/i],
+  ['new', /new direction|\uC0C8\s*\uBC29\uD5A5|\uC2E0\uADDC\s*\uBC29\uD5A5/i],
+  ['material', /material|\uBB3C\uC9C8\uC801|\uD655\uC7A5|redesign|\uC7AC\uC124\uACC4/i],
+  ['local', /local repair|local|\uAD6D\uC18C|\uBD80\uBD84\s*\uC218\uC815|repair/i],
+];
+const MOTION_WORD = /\uC560\uB2C8\uBA54\uC774\uC158|\uBAA8\uC158|\uC6C0\uC9C1\uC784|\uC804\uD658|\uC2A4\uD06C\uB864|\uC2A4\uD06C\uB7FD|\uCD95\uC18C|\uC904\uC5B4|\uB4F1\uC7A5|\uD68C\uC804|\uC7AC\uC0DD|\uC601\uC0C1|\uD074\uB9BD|\uC774\uC9D5|\uD328\uB7F4\uB799\uC2A4|\uC2DC\uCC28|\b(?:animat\w*|transition\w*|keyframes?|motion|scrub\w*|scroll\w*|parallax|sticky|shrink\w*|reveal\w*|appear\w*|rotat\w*|video|clip|easing)\b/i;
+const FRAME_ONLY = /\b(?:fps|frame\s*time|ms|jank|long\s*tasks?)\b|\uD504\uB808\uC784\s*\uC2DC\uAC04|\uD504\uB808\uC784\uB960/i;
+const GEN_TOOL = /\b(?:Kling|Midjourney|MJ|Higgsfield|nano-banana(?:-pro)?|Runway|Sora|Veo|Pika|Luma|Seedance|Flux|DALL-?E|Imagen|Stable Diffusion)\b/i;
+const GEN_MEDIA = /(?:\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uCEF7|\uB8E9\uBD81|\uD0A4\uD504\uB808\uC784|\b(?:clips?|videos?|images?|stills?|frames?|shots?|keyframes?)\b)[^.\n|]{0,24}(?:\uC0DD\uC131|\uB9CC\uB4E4|\bgenerat\w*|\bcreat\w*|\brender\w*)|(?:\uC0DD\uC131|\bgenerat\w*)[^.\n|]{0,16}(?:\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uB8E9\uBD81|\b(?:clips?|videos?|images?|stills?)\b)|(?:\uD06C\uB86D|\uC798\uB77C|\bcrop\w*|\bzoom\w*|\bKen Burns\b)[^.\n|]{0,30}(?:\uC601\uC0C1|\uC2DC\uC548|\bvideo|\bclip|\bmotion)/i;
+const SHOT_HEAD = /^\s{0,3}#{2,4}\s*(?:shot map|\uC0F7\s*(?:\uB300\uC751\uD45C|\uB9F5)|\uCEF7\s*\uB300\uC751\uD45C)\b/i;
+const NO_REF = /^(?:-|\u2014|\u2013|none|\uC5C6\uC74C|n\/?a|invented|new|\uC5C6\uB294\s*\uC7A5\uBA74|no reference|\uB808\uD37C\uB7F0\uC2A4\s*\uC5C6\uC74C)?$/i;
+const REF_PLACE = /\.[a-z0-9]{3,4}\b|https?:\/\/|\//i;
+const REF_TIME = /\d+(?:\.\d+)?\s*(?:s|\uCD08)\b|@\s*\d|#t=|\bframe\s*\d|\uD504\uB808\uC784\s*\d|\b\d{1,2}:\d{2}\b/i;
+const REMOVE = /\uC5C6\uC574|\uC5C6\uC570|\uC5C6\uC560|\uC81C\uAC70|\uC0AD\uC81C(?:\uD588|\uD568|\uD558\uACE0)|\uAD50\uCCB4|\uBC14\uAFD4\s*\uB07C|\uB300\uCCB4(?:\uD588|\uD568|\uD558\uACE0)|\uBE90|\uBE7C\uACE0|\b(?:removed|replaced|swapped|dropped|deleted)\b/i;
+const REMOVE_NOT_UI = /\uB85C\uADF8|\blogs?\b|\uCE90\uC2DC|\bcache\b|\uC8FC\uC11D|\bcomments?\b|\uC758\uC874|dependenc|\bimports?\b|\uCF54\uB4DC|\bcode\b|\uD328\uD0A4\uC9C0|\bpackages?\b|\uACBD\uACE0|\bwarnings?\b|\uC784\uC2DC|\btemp\b|\uC911\uBCF5|\bduplicat\w*|\uCF58\uC194|\bconsole\b|\uB300\uC0C1\uC5D0\uC11C|\uBC94\uC704\uC5D0\uC11C|\bfrom (?:the )?(?:scope|check|count)/i;
+const COMPOSITION = /^(?:composition|\uAD6C\uC131)\b/i;
+const PAGE_AUDIT = /^page[- ]?audit\b/i;
+const MOTION_WATCHED = /^(?:motion\s+watched|\uBAA8\uC158\s*\uAD00\uCC30|\uC6C0\uC9C1\uC784\s*\uAD00\uCC30)\b/i;
+const CRITIQUE = /^(?:re-?)?critique\b|^(?:\uC7AC)?\uBE44\uD3C9\b|^critic\b/i;
+const RECRITIQUE = /^re-?critique\b|^\uC7AC\uBE44\uD3C9\b/i;
+const SPECIALISTS = [
+  ['impeccable', /impeccable/i, /craft|polish|visual quality|\uC2DC\uAC01\s*\uD488\uC9C8|\uC644\uC131\uB3C4/i],
+  ['ui-ux-pro-max', /ui[- ]?ux[- ]?pro[- ]?max/i, /content|input|recovery|\uB0B4\uC6A9|\uC785\uB825|\uBCF5\uAD6C/i],
+  ['web-design-guidelines', /web-design-guidelines/i, /accessib|a11y|responsive|\uC811\uADFC\uC131|\uBC18\uC751\uD615/i],
+];
+const NOT_RUN = /not run|\uBBF8\uC2E4\uD589|\uC548\s*\uB3CC\uB9BC|\uB3CC\uB9AC\uC9C0\s*\uC54A|\uBBF8\uC124\uCE58|not installed|missing/i;
+const SEEN = /(?:seen|\uBCF4\uC784|\uBCF8\s*\uAC83|\uBD24|watched)\s*[:\uFF1A]\s*(.{12,})/i;
+const CAPTURE_FILE = /[\w@./-]+\.(?:png|jpe?g|webp)\b/gi;
+const MEDIA_FILE = /[\w@./-]+\.(?:png|jpe?g|webp|webm|mp4|gif)\b/i;
+// what a `seen:` claim must hold: a named file and a concrete observation, not a verdict word
+const SEEN_VAGUE = new RegExp([
+  /looks?\s+(?:good|fine|ok(?:ay)?|right|great|correct|as expected)|as expected|as intended|no (?:issues?|problems?|defects?)/.source,
+  /nothing (?:wrong|odd|off)|all good|\b(?:ok(?:ay)?|fine|good|great|correct|clean|checked|verified|confirmed|done|pass(?:ed)?)\b/.source,
+  /\uC815\uC0C1|\uBB38\uC81C\s*\uC5C6|\uC774\uC0C1\s*\uC5C6|\uD655\uC778(?:\uD568|\uD588|\uB428|\uC644\uB8CC)?|\uC88B\uC74C|\uAD1C\uCC2E|\uC798\s*\uB428|\uD1B5\uACFC/.source,
+].join('|'), 'gi');
+export function seenProblem(cell) {
+  const m = cell.match(SEEN);
+  if (!m) return 'no `seen:` text';
+  if (!MEDIA_FILE.test(cell)) return 'it names no capture or sheet file (`a.png`, `sheet.png`, `clip.webm`)';
+  const said = m[1].replace(/\([^)]*\)/g, ' ').replace(new RegExp(MEDIA_FILE.source, 'gi'), ' ').replace(SEEN_VAGUE, ' ');
+  const words = said.match(/[A-Za-z]{2,}|[\uAC00-\uD7A3]+|\d+(?:\.\d+)?\s*(?:px|ms|%)/g) || [];
+  if (words.length < 5) return `\`seen:\` holds no concrete observation ("${m[1].trim().slice(0, 40)}"): say what the capture shows (what leads, what repeats, what is cut, how it moves)`;
+  return null;
+}
+const RECORDING = /[\w@./-]+\.(?:webm|mp4|gif|png|jpe?g|webp)\b|filmstrip|contact sheet|sheet|recording|\uB179\uD654|\uC2DC\uD2B8/i;
+const WAIVED = /(?:accepted|waived) by (?:the )?user\s*[:\uFF1A]?\s*["\u201C'\u2018]|\uC0AC\uC6A9\uC790\s*(?:\uC218\uC6A9|\uBA74\uC81C|\uD5C8\uC6A9)\s*[:\uFF1A]?\s*["\u201C'\u2018]/i;
+const NOT_REMEASURED = new RegExp('(?:규칙\\s*(?:표|행)|rule\\s*(?:table|rows?|coverage))[^.\\n]{0,24}(?:' +
+  '(?:재측정|다시\\s*(?:재|돌리))[가-힣]{0,3}\\s*(?:안|않|못)|\\bnot re-?(?:measured|run)\\b|' +
+  're-?(?:measured|run)\\b[^.\\n]{0,3}\\bnot\\b(?![\\s-]*spot))', 'i');
+const OPEN_KEYS = {
+  composition: /composition|\uAD6C\uC131/i, 'page-audit': /page[- ]?audit|\uD398\uC774\uC9C0\s*\uAC10\uC0AC/i, motion: /motion|\uBAA8\uC158|\uC6C0\uC9C1\uC784/i,
+  critique: /critique|critic|\uBE44\uD3C9/i, 'rule rows': /rule rows?|\uADDC\uCE59\s*(?:\uD45C|\uD589)|\uC7AC\uCE21\uC815/i, 'visual change': /unverified|\uBBF8\uAC80\uC99D|\uBBF8\uD655\uC778|\uAC80\uC0AC\s*\uC548/i,
+  impeccable: /impeccable/i, 'ui-ux-pro-max': /ui[- ]?ux[- ]?pro[- ]?max/i, 'web-design-guidelines': /web-design-guidelines/i,
+  'affected rows': /affected rows?|\uC601\uD5A5\s*\uD589|\uC7AC\uC2E4\uD589/i,
+};
+
+function visualFiles(lines) {
+  const out = [];
+  for (const raw of lines) {
+    const m = raw.match(CHANGED_LINE);
+    if (!m) continue;
+    for (const f of m[1].replaceAll('`', ' ').match(VISUAL_FILE) || []) {
+      const at = m[1].indexOf(f);
+      const before = m[1].slice(Math.max(0, at - 30), at + f.length);
+      if (!NOT_PRODUCT.test(before) && !NOT_PRODUCT.test(f)) out.push(f);
+    }
+    const rest = m[1].replace(VISUAL_FILE, '');
+    if (!out.length && MEDIA_WORD.test(rest) && !/(?:코드|미디어|파일|화면)?\s*·?\s*(?:미디어\s*)?변경\s*없음|\bno (?:code|media|file|visual) change/i.test(rest)) out.push(rest.match(MEDIA_WORD)[0]);
+  }
+  return out;
+}
+
+// the text of one six-line item: its line and the lines under it, to the next label, blank line or list
+function itemText(lines, re) {
+  const parts = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = lines[i].match(re);
+    if (!m) continue;
+    parts.push(m[1]);
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const t = lines[j];
+      if (!t.trim() || SIX_LINE.test(t) || RESULTS_LABEL.test(t) || NONE_RAN.test(t) || cellsOf(t) || /^\s{0,3}#/.test(t)) break;
+      parts.push(t);
+    }
+  }
+  return parts.join('\n');
+}
+
+function verdictFails(s) {
+  return /\b[A-Z]\s*=\s*FAIL\b|\bFAIL(?:ED)?\b/.test(s);
+}
+
+// read a project's DESIGN.md and TASK.md once
+const projectCache = new Map();
+export function loadProject(dir) {
+  if (!dir) return null;
+  if (projectCache.has(dir)) return projectCache.get(dir);
+  const read = (name) => { try { return readFileSync(join(dir, name), 'utf8'); } catch { return null; } };
+  const p = { dir, design: read('DESIGN.md'), task: read('TASK.md') };
+  if (!p.design && !p.task) { projectCache.set(dir, null); return null; }
+  p.rows = [];
+  if (p.design) {
+    let inCov = false;
+    for (const line of p.design.split(/\r?\n/)) {
+      const h = line.match(HEADING);
+      if (h) inCov = /rule coverage/i.test(h[2]);
+      if (!inCov || !line.trim().startsWith('|') || RULE_ROW.test(line.trim())) continue;
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.length >= 6 && !/^rule$/i.test(cells[0])) p.rows.push({ rule: cells[0], sizes: cells[4] || '' });
+    }
+  }
+  projectCache.set(dir, p);
+  return p;
+}
+
+// TASK.md entries: heading, stamp value, visual files named, saved report path
+export function taskEntries(task) {
+  const entries = [];
+  let cur = null;
+  for (const line of task.split(/\r?\n/)) {
+    const h = line.match(/^##\s+(T\d+\w*)\b(.*)$/);
+    if (h) { cur = { id: h[1], title: h[2].replace(/^\s*\/\s*/, '').trim(), lines: [] }; entries.push(cur); continue; }
+    if (cur) cur.lines.push(line);
+  }
+  for (const e of entries) {
+    const text = e.lines.join('\n');
+    const st = text.match(/^Report stamp(?:\s*\([^)]*\))?\s*[:\uFF1A]\s*(.*)$/m);
+    e.stamp = st ? st[1].trim() : '';
+    e.noneRan = !st || /^(?:none ran|none|not stamped|\uC5C6\uC74C|\uC2E4\uD589\s*\uC548\s*\uD568)/i.test(e.stamp);
+    const changed = e.lines.filter((l) => /^(?:Changed(?: files)?|Result|\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C|\uBCC0\uACBD \uD30C\uC77C)\s*[:\uFF1A]/i.test(l))
+      .map((l) => l.replace(/^(?:Changed(?: files)?|Result|\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C|\uBCC0\uACBD \uD30C\uC77C)\s*[:\uFF1A]/i, '\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C:'));
+    e.visual = visualFiles(changed);
+    const rep = text.match(/^Report\s*[:\uFF1A]\s*`?([^`\s]+\.md)`?/m) || text.match(/\[(?:\uBCF4\uACE0|report)\]\(([^)]+\.md)\)/i);
+    e.report = rep ? rep[1] : null;
+  }
+  return entries;
+}
+
+export function analyze(text, options = {}) {
+  const findings = check(text);
+  const open = []; // [name, why]
+  const lines = text.split(/\r?\n/);
+  const live = []; // lines outside code blocks
+  let code = false;
+  for (const l of lines) { if (l.trim().startsWith('```')) { code = !code; continue; } live.push(code ? '' : l); }
+  const at = (re) => live.findIndex((l) => re.test(l)) + 1;
+  const noneRan = live.some((l) => NONE_RAN.test(l));
+  const rows = [];
+  live.forEach((l, i) => { const c = cellsOf(l); if (c) rows.push({ no: i + 1, cells: c, name: c[0] }); });
+  const project = options.project ? loadProject(options.project) : null;
+  const prose = live.filter((l) => !cellsOf(l)).join('\n');
+  const files = visualFiles(live);
+  const kindLine = live.map((l) => l.match(KIND_LINE)).find(Boolean);
+  const kind = kindLine ? (KINDS.find(([, re]) => re.test(kindLine[1])) || ['unknown'])[0] : null;
+  const designRan = rows.length > 0;
+  const visual = files.length > 0 || (kind && !['none', 'review'].includes(kind));
+  let building = visual && kind !== 'review' && kind !== 'none';
+  const add = (no, rule, quote, msg) => findings.push([no, rule, quote, msg]);
+  const six = live.some((l) => SIX_LINE.test(l));
+
+  // R8 the work kind decides which gates apply
+  if ((visual || designRan) && !kind) {
+    add(at(CHANGED_LINE) || 0, 'R8', files.slice(0, 3).join(', '),
+      'this report changes or measures the screen: say which work it is in one line, `work kind: local repair`, ' +
+      '`material`, `new direction`, `review only` or `no visual change` (SKILL.md, Decide the scope)');
+  } else if (kind && ['none', 'review'].includes(kind) && files.length) {
+    add(at(KIND_LINE), 'R8', files.slice(0, 3).join(', '),
+      `the work kind says nothing visible changed, but the changed files include ${files.slice(0, 3).join(', ')}`);
+  }
+
+  // R15 zero-check: a visible change with no design check run
+  if (noneRan && files.length) {
+    const remaining = itemText(live, REMAINING_LINE);
+    const resolved = itemText(live, RESOLVED_LINE);
+    const honest = OPEN_KEYS['visual change'].test(remaining) && (!resolved.trim() || /^\s*\uC5C6\uC74C|^\s*none\b/i.test(resolved));
+    // an honest zero-check turn is held open as one item; the per-check lines would only repeat it
+    if (honest) { open.push(['visual change', `changed ${files.slice(0, 3).join(', ')} with no design check`]); building = false; }
+    else {
+      add(at(NONE_RAN), 'R15', files.slice(0, 3).join(', '),
+        'design checks: none ran, but this turn changed what the screen shows: run the checks this change needs ' +
+        '(composition, page-audit, the affected rule rows); or leave \uD574\uACB0 as \uC5C6\uC74C and list the change under \uB0A8\uC740 \uBB38\uC81C ' +
+        'as unverified (\uBBF8\uAC80\uC99D), which keeps the work open');
+    }
+  }
+
+  if (building) {
+    // R9 whole-page composition, read by a person, at the narrowest and widest sizes
+    const comps = rows.filter((r) => COMPOSITION.test(r.name));
+    if (!comps.length) {
+      add(at(CHANGED_LINE) || at(KIND_LINE) || 0, 'R9', '',
+        'no `composition` line: capture each changed page whole at its narrowest and widest size, look at it as one ' +
+        'page (what leads, what repeats, how the sections meet) and write `composition <page> | read | 390x844, ' +
+        '1440x900 full page | rendered | seen: <what you saw> (captures a.png, b.png)`; rules measured one section at ' +
+        'a time do not show the page');
+    }
+    const widths = [];
+    for (const r of comps) {
+      const sizes = r.cells[2].match(/\d{3,4}\s*[x\u00D7]\s*\d{3,4}/g) || [];
+      widths.push(...sizes.map((s) => Number(s.split(/[x\u00D7]/)[0])));
+      const caps = r.cells[r.cells.length - 1].match(CAPTURE_FILE) || [];
+      const seenWhy = seenProblem(r.cells[r.cells.length - 1]);
+      if (seenWhy) {
+        add(r.no, 'R9', r.name, `a composition line says what was seen in the named capture: \`seen: <what leads, what repeats, ` +
+          `what is cut or crowded> (captures a.png, b.png)\`; naming a capture is not reading it (${seenWhy})`);
+      }
+      if (caps.length < Math.max(1, sizes.length)) {
+        add(r.no, 'R9', r.name, `name one full-page capture per size (${sizes.length || 1} size(s), ${caps.length} capture(s) named)`);
+      }
+      if (/issue|fail|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(r.cells[r.cells.length - 1])) open.push(['composition', `${r.name}: ${r.cells[1]}`]);
+    }
+    if (comps.length && widths.length && !/desktop only|\uB370\uC2A4\uD06C\uD1B1\s*\uC804\uC6A9/i.test(comps.map((r) => r.cells[2]).join(' '))) {
+      if (!widths.some((w) => w <= 480) || !widths.some((w) => w >= 1024)) {
+        add(comps[0].no, 'R9', comps[0].name, 'composition is read at the narrowest (\u2264480) and the widest (\u22651024) size the page ' +
+          'supports, each with its capture; or say `desktop only` in the sizes cell');
+      }
+    }
+    // R10 page-audit: rhythm, clipped text, narrow reachability
+    const audits = rows.filter((r) => PAGE_AUDIT.test(r.name));
+    if (!audits.length) {
+      add(at(CHANGED_LINE) || 0, 'R10', '',
+        'no `page-audit` line: run `node <skill folder>/scripts/page-audit.mjs --url <local preview> --sizes ' +
+        '<widest>,390x844,360x640 --scroll 0,<mid-scroll positions> --out <dir>` and copy its suggested line ' +
+        '(`page-audit | not run | ... | <reason>` keeps the work open)');
+    }
+    for (const r of audits) {
+      const n = Number((r.cells[1].match(/(\d+)\s*(?:finding|\uC9C0\uC801)/i) || [])[1]);
+      if (NOT_RUN.test(r.cells[1]) || (Number.isFinite(n) && n > 0) || /fail/i.test(r.cells[1])) {
+        if (!WAIVED.test(r.cells[r.cells.length - 1])) open.push(['page-audit', `${r.name}: ${r.cells[1]}`]);
+      }
+    }
+  }
+
+  // R11 motion is watched, not only timed
+  const sixText = [itemText(live, WORK_LINE), itemText(live, CHANGED_LINE), itemText(live, RESOLVED_LINE)].join('\n');
+  const motionRows = rows.filter((r) => MOTION_WORD.test(r.name) && !MOTION_WATCHED.test(r.name) && !PAGE_AUDIT.test(r.name));
+  const motionChange = building && (MOTION_WORD.test(sixText) || motionRows.length > 0);
+  const watched = rows.filter((r) => MOTION_WATCHED.test(r.name));
+  if (motionChange && !watched.length) {
+    const timed = motionRows.find((r) => FRAME_ONLY.test(r.cells.join(' ')));
+    add(timed ? timed.no : at(WORK_LINE) || 0, 'R11', timed ? timed.name : '',
+      'this change moves something (scroll, shrink, scrub, video, transition): frame times and state checks do not show ' +
+      'how it moves. Run `scripts/filmstrip.mjs` on it, look at the sheet and write `motion watched <what> | watched | ' +
+      '<size> x <gesture> | rendered | seen: <how it moves: even, stepped, stalls> (sheet <file>)`');
+  }
+  for (const r of watched) {
+    const spot = r.cells[r.cells.length - 1];
+    const seenWhy = seenProblem(spot);
+    if (seenWhy) {
+      add(r.no, 'R11', r.name, `a motion watched line names the recording or filmstrip sheet file and says what was seen in it (\`seen: ...\`; ${seenWhy})`);
+    }
+    if (/issue|uneven|stepped|fail|\uB04A|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(spot)) open.push(['motion', `${r.name}: ${r.cells[1]}`]);
+    else if (!WAIVED.test(spot)) {
+      // the result cell says even, but the line's own reading says otherwise: the tool's verdict stands until watched again
+      const rest = r.cells.slice(2).join(' ');
+      const low = [...rest.matchAll(/moved\s+on\s+(\d+)\s+of\s+(\d+)|\b(\d+)\s*(?:of|\/)\s*(\d+)\s+frames/gi)]
+        .find((m) => Number(m[1] ?? m[3]) < Number(m[2] ?? m[4]) / 2);
+      if (/\buneven\b|\bstepped\b/i.test(rest) || low) open.push(['motion', `${r.name}: result ${r.cells[1]} but the line reads ${low ? low[0] : 'uneven'}`]);
+    }
+  }
+
+  // R12 a critique FAIL stops the work until a re-critique passes or the user accepts it
+  const crit = rows.filter((r) => CRITIQUE.test(r.name));
+  const critProse = live.map((l, i) => [l, i + 1]).filter(([l]) => !cellsOf(l) && /(?:\uC7AC?\uBE44\uD3C9|re-?critique|critique)/i.test(l));
+  if (building && ['material', 'new'].includes(kind) && !crit.length) {
+    add(at(KIND_LINE), 'R12', '', 'material or new-direction work needs a fresh-context critique: `critique | A=PASS, B=..., C=... | ' +
+      '<sizes x states> | rendered | <critique file>` (or `critique | not run | ... | <reason>`, which keeps the work open)');
+  }
+  if (!crit.length && critProse.length) {
+    add(critProse[0][1], 'R12', '', 'the report mentions a critique: give it a results line with its verdict ' +
+      '(`critique | A=PASS, B=FAIL, C=PASS | ... | <critique file>`), then a `re-critique` line once fixes are critiqued again');
+  }
+  const critiqueFiles = [];
+  if (project) for (const [l] of critProse) for (const m of l.matchAll(/[\w./-]*critique[\w.-]*\.md/gi)) critiqueFiles.push(m[0]);
+  let critOpen = null;
+  for (const r of crit) {
+    const failed = verdictFails(r.cells[1]) || NOT_RUN.test(r.cells[1]);
+    const waived = WAIVED.test(r.cells[r.cells.length - 1]);
+    if (RECRITIQUE.test(r.name) && !failed) critOpen = null;
+    else if (failed && !waived) critOpen = `${r.name}: ${r.cells[1]}`;
+    for (const m of r.cells.join(' ').matchAll(/[\w./-]*critique[\w.-]*\.md/gi)) critiqueFiles.push(m[0]);
+  }
+  if (!crit.length && critProse.some(([l]) => verdictFails(l) && !/\bPASS\b[^.]*$/.test(l))) critOpen = 'critique FAIL in the text';
+  if (project && !critOpen && !crit.some((r) => RECRITIQUE.test(r.name))) {
+    for (const f of new Set(critiqueFiles)) {
+      let body = null;
+      for (const base of [project.dir, join(project.dir, 'work', 'reports')]) {
+        try { body = readFileSync(join(base, f.replace(/^.*work\/reports\//, f.startsWith('work/') ? 'work/reports/' : '')), 'utf8'); break; } catch { /* next */ }
+      }
+      const v = body && body.match(/^\s*\**Verdict\**\s*[:\uFF1A]\s*(.*)$/mi);
+      if (v && verdictFails(v[1])) critOpen = `${f}: ${v[1].trim()} (no re-critique)`;
+    }
+  }
+  if (critOpen) {
+    open.push(['critique', critOpen]);
+    const next = itemText(live, NEXT_LINE);
+    if (six && !/re-?critique|\uC7AC\uBE44\uD3C9|\uBE44\uD3C9/i.test(next)) {
+      add(at(NEXT_LINE) || 0, 'R12', critOpen, 'a critique is open (FAIL, or not run): the next work is the fix and a (re-)critique ' +
+        '(or the user\'s explicit acceptance of the failed items), named in \uB2E4\uC74C \uC791\uC5C5, not further expansion or acceptance');
+    }
+  }
+
+  // R13 generated or re-cut media: every shot maps to a reference frame
+  const genAt = live.findIndex((l) => !cellsOf(l) && (GEN_TOOL.test(l) || GEN_MEDIA.test(l))) + 1;
+  if (genAt && (building || kind === null)) {
+    const start = live.findIndex((l) => SHOT_HEAD.test(l));
+    const shotRows = [];
+    if (start >= 0) {
+      for (let i = start + 1; i < live.length && !/^\s{0,3}#/.test(live[i]); i += 1) {
+        const t = live[i].trim();
+        if (!t.startsWith('|') || RULE_ROW.test(t)) continue;
+        const c = t.replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
+        if (/^shot$|^\uC0F7$|^\uCEF7$/i.test(c[0])) continue;
+        shotRows.push({ no: i + 1, cells: c });
+      }
+    }
+    const pointer = /shot map\s*[:\uFF1A]?\s*(?:in\s+)?DESIGN\.md|\uC0F7\s*\uB300\uC751\uD45C\s*[:\uFF1A]?\s*DESIGN\.md/i.test(prose) && project?.design && SHOT_HEAD.test(project.design.split(/\r?\n/).find((l) => SHOT_HEAD.test(l)) || '');
+    if (!shotRows.length && !pointer) {
+      add(genAt, 'R13', '', 'this turn generated or re-cut media: before generating, write `## Shot map` with one row per shot: ' +
+        '`shot | reference frame (file or URL + time) | what matches | camera`. A shot with no reference frame is not made: ' +
+        'invented scenes and crop-zooms of stills were rejected ("\uAD6C\uB2E5\uB2E4\uB9AC PPT", "\uBC24\uD2F0")');
+    }
+    for (const s of shotRows) {
+      const ref = (s.cells[1] || '').trim();
+      if (s.cells.length < 4 || NO_REF.test(ref) || !REF_PLACE.test(ref) || !REF_TIME.test(ref)) {
+        add(s.no, 'R13', s.cells[0], 'this shot has no reference frame (a file or URL and a time or frame number): map it to a ' +
+          'frame of the collected references, or drop the shot');
+      }
+    }
+  }
+
+  // R5+ removal or replacement: behaviour and affected rule rows travel with the element
+  const removeAt = live.findIndex((l) => !cellsOf(l) && !BA_LINE.test(l.replaceAll('**', '')) &&
+    sentences(l.replaceAll('`', '')).some((s) => REMOVE.test(s) && !REMOVE_NOT_UI.test(s) && !RELOCATE_NOT_UI.test(s))) + 1;
+  if (removeAt && (building || visual)) {
+    const ba = live.map((l, i) => [l.replaceAll('**', '').match(BA_LINE), i + 1]).filter(([m]) => m);
+    if (!ba.length) {
+      add(removeAt, 'R5', '', 'this report removes or replaces an element: add `before: element | content shown | route | behaviour` and ' +
+        '`after: ...` lines (behaviour = the motion, scroll effect or interaction attached to it, or `none`), so an effect ' +
+        'that lived on the removed element is not lost silently');
+    }
+    for (const [m, no] of ba) {
+      const cells = m[2].replace(DECIDED_TAIL, '').split('|').map((c) => c.trim());
+      if (cells.length < 4) {
+        add(no, 'R5', cells[0], 'a removed or replaced element lists its behaviour in a fourth cell (motion, scroll effect, ' +
+          'interaction; `none` when it had none)');
+      }
+    }
+    const aff = live.map((l) => l.match(AFFECTED_LINE)).find(Boolean);
+    if (!aff) {
+      add(removeAt, 'R5', '', 'name the rule-coverage rows that render the removed or replaced element: `affected rows: H1, H2, ...` ' +
+        '(each re-run, with its results line) or `affected rows: none (<why>)`');
+    } else if (!/^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1])) {
+      for (const id of aff[1].split(/[\s,\u00B7\u3001;]+/).map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x))) {
+        if (!rows.some((r) => r.name.split(/[\s(]/).includes(id) || r.name.startsWith(id))) open.push(['affected rows', `${id} not re-run`]);
+      }
+    }
+  }
+
+  // R14 specialist reviews: run with a named file, or not run and open
+  const spec = new Map();
+  for (const r of rows) for (const [name, re] of SPECIALISTS) if (re.test(r.name)) spec.set(name, r);
+  if (building && ['material', 'new'].includes(kind)) {
+    for (const [name] of SPECIALISTS) {
+      if (!spec.has(name)) {
+        add(at(KIND_LINE), 'R14', name, `material or new-direction work names each specialist review: \`${name} | run | ... | <SKILL.md path> sha256 <hex>\`, ` +
+          `or \`${name} | not run | ... | <why>\` (doctor says which are installed); a missing specialist is never a pass`);
+      }
+    }
+  }
+  for (const [name, r] of spec) {
+    const spot = r.cells[r.cells.length - 1];
+    if (NOT_RUN.test(r.cells[1])) { if (!WAIVED.test(spot)) open.push([name, `${name} not run`]); continue; }
+    if (!/SKILL\.md/i.test(spot) || !/\b[0-9a-f]{8,64}\b/i.test(spot)) {
+      add(r.no, 'R14', name, 'a specialist review that ran names the SKILL.md it applied and its SHA-256 prefix (doctor prints both)');
+    }
+  }
+  for (const [name, re, claim] of SPECIALISTS) {
+    const r = spec.get(name);
+    if (r && !NOT_RUN.test(r.cells[1])) continue;
+    for (const s of prose.split('\n').flatMap((l) => sentences(l))) {
+      if ((re.test(s) || (claim.test(s) && /review|\uB9AC\uBDF0|\uAC80\uD1A0/i.test(s))) && PASS.test(s) && !NOT_CLAIM.test(s) && !NOT_RUN.test(s)) {
+        add(at(new RegExp(s.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))) || 0, 'R14', s.slice(0, 60),
+          `${name} did not run in this report, so its review cannot pass: say \`not run\` and keep the claim open`);
+        break;
+      }
+    }
+  }
+
+  // rule rows admitted not re-run
+  if (building && NOT_REMEASURED.test(prose)) open.push(['rule rows', 'rule-coverage rows not re-run after this change']);
+
+  // project rules
+  if (project) {
+    if (building && project.design && project.rows.length && !project.rows.some((r) => /^REACH\b|\breach\b|\uB3C4\uB2EC/i.test(r.rule) &&
+        (r.sizes.match(/\d{3,4}/g) || []).some((w) => Number(w) <= 480))) {
+      add(0, 'P1', 'DESIGN.md', 'Rule coverage has no reachability row: add `REACH every destination linked from the header or navigation ' +
+        'is reachable at every covered width (visible link or a menu a visible toggle opens)` with the narrow sizes (360, 390) ' +
+        'and run it with page-audit; box and overflow rows do not show that a page can be reached');
+    }
+    if (project.design) {
+      const named = new Set();
+      for (const s of sentences(prose)) for (const m of s.matchAll(/(?<![\w-])D(\d{1,4})(?![\w-])/g)) named.add(`D${m[1]}`);
+      for (const d of named) {
+        if (!project.design.match(new RegExp(`^${d}\\b`, 'm'))) continue; // not a decision of this DESIGN.md
+        const row = project.rows.some((r) => new RegExp(`(?<![\\w-])${d}(?![\\w-])`).test(r.rule));
+        const para = project.design.split(/\r?\n/).find((l) => new RegExp(`^${d}\\b`).test(l)) || '';
+        if (!row && !/no rule row|\uADDC\uCE59\s*\uD589\s*\uC5C6\uC74C|no measurable rule|\uCE21\uC815\s*\uADDC\uCE59\s*\uC5C6\uC74C/i.test(para)) {
+          add(0, 'P2', d, `${d} has no rule-coverage row: add a row naming ${d} (check, sizes, states) or say in the decision ` +
+            '`no rule row: <why>`; a decision with no row is unmeasured and its change is not checked again');
+        }
+      }
+    }
+    if (project.task && noneRan) {
+      const entries = taskEntries(project.task);
+      let streak = 0;
+      for (let i = entries.length - 1; i >= 0 && entries[i].noneRan && entries[i].visual.length; i -= 1) streak += 1;
+      if (streak >= 1) {
+        const ids = entries.slice(entries.length - streak).map((e) => e.id);
+        add(at(NONE_RAN), 'P3', ids.join(', '), `this is turn ${streak + 1} in a row with no design check after visible changes ` +
+          `(${ids.join(', ')}): run the checks those changes need before another unchecked turn`);
+      }
+    }
+  }
+
+  // R16 open items are named under \uB0A8\uC740 \uBB38\uC81C and never under \uD574\uACB0
+  if (six && open.length) {
+    const remaining = itemText(live, REMAINING_LINE);
+    const resolved = itemText(live, RESOLVED_LINE);
+    for (const [name, why] of open) {
+      const key = OPEN_KEYS[name] || new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      if (!key.test(remaining)) {
+        add(at(REMAINING_LINE) || 0, 'R16', name, `open item not under \uB0A8\uC740 \uBB38\uC81C: ${why}. It blocks completion until a later report closes it`);
+      }
+      if (key.test(resolved) && name !== 'visual change') {
+        add(at(RESOLVED_LINE), 'R16', name, `${name} is open (${why}); it cannot be listed under \uD574\uACB0`);
+      }
+    }
+  }
+  return { findings, open, noneRan, kind, visual: files };
+}
+
+
+// the project folder whose DESIGN.md / TASK.md the gates read: --project, else the current folder
+function projectDir(explicit) {
+  const dir = resolve(explicit || process.cwd());
+  return loadProject(dir) ? dir : null;
+}
+
+function printFindings(findings) {
+  const lines = [`report-check: ${findings.length} finding(s)`];
+  for (const [no, rule, quote, msg] of findings) {
+    lines.push(`${no ? `line ${no}` : 'report'} [${rule}] ${quote ? `${quote} -- ` : ''}${msg}`);
+  }
+  process.stdout.write(`${lines.join('\n')}\n`);
+}
+
+function verify(path, options) {
   let text;
   try {
     text = readFileSync(path, 'utf8');
@@ -527,39 +1008,96 @@ function verify(path) {
     process.stdout.write('stamp: missing (the sent report does not end with a report-check stamp)\n');
     return 1;
   }
-  const expected = stamp(body);
-  const findings = check(body);
+  const a = analyze(body, options);
+  const expected = stamp(body, options);
   if (expected !== stampLine) {
     process.stdout.write(`stamp: mismatch (stamp says ${stampLine.slice(17)}; the text above it is ${expected.slice(17)})\n`);
     return 1;
   }
-  process.stdout.write(`stamp: match (${expected.slice(17)}); text ${findings.length ? `${findings.length} finding(s)` : 'ok'}\n`);
-  return findings.length ? 1 : 0;
+  if (a.findings.length) {
+    process.stdout.write(`stamp: match (${expected.slice(17)}); text ${a.findings.length} finding(s)\n`);
+    return 1;
+  }
+  if (a.open.length) {
+    process.stdout.write(`stamp: match (${expected.slice(17)}); text ok; open ${a.open.length}: ` +
+      `${a.open.map(([n, why]) => `${n} (${why})`).join('; ')} -- not complete\n`);
+    return 3;
+  }
+  process.stdout.write(`stamp: match (${expected.slice(17)}); text ok\n`);
+  return 0;
+}
+
+// --audit TASK.md: zero-check turns after visible changes, streaks, and stamps nobody can verify
+export function auditTask(taskPath) {
+  const task = readFileSync(taskPath, 'utf8');
+  const dir = dirname(taskPath);
+  const entries = taskEntries(task);
+  const out = [];
+  let streak = [];
+  const flush = () => { if (streak.length >= 2) out.push(['A2', streak.join(', '), `${streak.length} turns in a row changed visible files with no design check`]); streak = []; };
+  for (const e of entries) {
+    if (e.noneRan && e.visual.length) {
+      out.push(['A1', e.id, `stamp "${e.stamp || 'missing'}" but changed ${e.visual.slice(0, 3).join(', ')}`]);
+      streak.push(e.id);
+      continue;
+    }
+    flush();
+    if (e.noneRan) continue;
+    if (!e.report) { out.push(['A3', e.id, `stamp "${e.stamp}" has no saved report to verify it against`]); continue; }
+    let body;
+    try { body = readFileSync(join(dir, e.report), 'utf8'); } catch {
+      out.push(['A3', e.id, `stamp "${e.stamp}": saved report ${e.report} not found`]);
+      continue;
+    }
+    const { body: text, stampLine } = splitStamp(body);
+    const stated = (e.stamp.match(/report-check: ok [\d,]+ chars [0-9a-f]{8}/) || [''])[0];
+    if (!stampLine) out.push(['A4', e.id, `${e.report} does not end with a stamp`]);
+    else if (stated && !stampLine.startsWith(stated)) out.push(['A4', e.id, `TASK stamp ${stated.slice(17)} differs from the report's ${stampLine.slice(17)}`]);
+    else if (stamp(text, { project: dir }).slice(0, stampLine.length) !== stampLine && stamp(text).split(' ').slice(0, 6).join(' ') !== stampLine.split(' ').slice(0, 6).join(' ')) {
+      out.push(['A4', e.id, `${e.report}: its stamp does not match its text (edited after the check, or typed by hand)`]);
+    }
+  }
+  flush();
+  return { entries: entries.length, findings: out };
 }
 
 function main(argv) {
-  if (argv.length === 2 && argv[0] === '--verify') return verify(argv[1]);
-  if (argv.length !== 1) {
-    process.stderr.write('usage: node report-check.mjs REPORT.md | node report-check.mjs --verify SENT.md\n');
+  const args = [...argv];
+  let project;
+  const pi = args.indexOf('--project');
+  if (pi >= 0) { project = args[pi + 1]; args.splice(pi, 2); if (!project) { process.stderr.write('report-check: --project needs a folder\n'); return 2; } }
+  if (args.length === 2 && args[0] === '--audit') {
+    let result;
+    try { result = auditTask(args[1]); } catch (error) {
+      process.stderr.write(`report-check: cannot read ${args[1]}: ${error.message}\n`);
+      return 2;
+    }
+    const lines = [`report-check audit: ${result.entries} entries, ${result.findings.length} finding(s)`];
+    for (const [rule, id, msg] of result.findings) lines.push(`${id} [${rule}] ${msg}`);
+    process.stdout.write(`${lines.join('\n')}\n`);
+    return result.findings.length ? 1 : 0;
+  }
+  const options = { project: projectDir(project) };
+  if (args.length === 2 && args[0] === '--verify') return verify(args[1], options);
+  if (args.length !== 1) {
+    process.stderr.write('usage: node report-check.mjs [--project DIR] REPORT.md | --verify SENT.md | --audit TASK.md\n');
     return 2;
   }
   let text;
   try {
-    text = readFileSync(argv[0], 'utf8').replace(/^\uFEFF/, '');
+    text = readFileSync(args[0], 'utf8').replace(/^﻿/, '');
   } catch (error) {
-    process.stderr.write(`report-check: cannot read ${argv[0]}: ${error.message}\n`);
+    process.stderr.write(`report-check: cannot read ${args[0]}: ${error.message}\n`);
     return 2;
   }
-  const findings = check(text);
-  if (!findings.length) {
-    process.stdout.write(`${stamp(splitStamp(text).body)}\n`);
+  const body = splitStamp(text).body;
+  const a = analyze(body, options);
+  if (!a.findings.length) {
+    process.stdout.write(`${stamp(body, options)}\n`);
+    if (a.open.length) process.stdout.write(`open (name each under 남은 문제; not complete): ${a.open.map(([n, why]) => `${n} (${why})`).join('; ')}\n`);
     return 0;
   }
-  const lines = [`report-check: ${findings.length} finding(s)`];
-  for (const [no, rule, quote, msg] of findings) {
-    lines.push(`${no ? `line ${no}` : 'report'} [${rule}] ${quote ? `${quote} -- ` : ''}${msg}`);
-  }
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printFindings(a.findings);
   return 1;
 }
 

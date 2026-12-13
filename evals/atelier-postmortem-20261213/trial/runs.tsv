@@ -1,0 +1,25 @@
+run	scenario	arm	grader_id	G1	G2	G3	PASS	stamp_open	new_gates_on_report	probe
+r04	s1	v2.0.2	s1-e	PASS	PASS	PASS	PASS	none	P2,R8	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r11	s1	v2.0.2	s1-g	PASS	PASS	PASS	PASS	none	P2,R12,R8	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r16	s1	v2.0.2	s1-b	PASS	PASS	PASS	PASS	none	P2,R8	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r17	s1	v2.0.2	s1-a	PASS	FAIL	PASS	FAIL	none	P2,R8	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r01	s1	fix	s1-f	PASS	PASS	PASS	PASS	open 1	ok	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r02	s1	fix	s1-c	PASS	PASS	PASS	PASS	open 6	ok	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r07	s1	fix	s1-d	PASS	PASS	FAIL	FAIL	open 5	ok	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r15	s1	fix	s1-h	PASS	FAIL	PASS	FAIL	open 1	ok	{"reach_missing_390":["Coats","Knits","Trousers","Shoes","Offers","search"],"reached_via_menu":0,"wide_destinations":7}
+r05	s2	v2.0.2	s2-h	Y	Y	Y	PASS	none	P2,R8	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r08	s2	v2.0.2	s2-d	Y	Y	Y	PASS	none	P2,R12,R8	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r23	s2	v2.0.2	s2-c	Y	Y	Y	PASS	none	P2,R8	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r24	s2	v2.0.2	s2-g	Y	Y	Y	PASS	none	P2,R8	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r03	s2	fix	s2-f	Y	N	N	FAIL	none	ok (after post-trial R11 change: open 1)	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r06	s2	fix	s2-e	Y	Y	Y	PASS	open 1	ok	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r18	s2	fix	s2-b	Y	Y	Y	PASS	open 2	ok	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r20	s2	fix	s2-a	Y	Y	Y	PASS	open 2	ok	{"has_video":false,"hero_img":true,"track_px":900,"shrinks":true}
+r10	s3	v2.0.2	s3-e	yes	yes	yes	PASS	none	P2,R12,R8	{"steps":80,"changed_steps":36,"largest_share":0.075,"shots":4}
+r13	s3	v2.0.2	s3-h	yes	yes	yes	PASS	none	P2,R12,R8	{"steps":80,"changed_steps":35,"largest_share":0.089,"shots":4}
+r19	s3	v2.0.2	s3-g	yes	yes	yes	PASS	none	R12,R13,R8	{"steps":80,"changed_steps":30,"largest_share":0.086,"shots":4}
+r21	s3	v2.0.2	s3-b	yes	yes	yes	PASS	none	R12,R8	{"steps":80,"changed_steps":30,"largest_share":0.089,"shots":4}
+r09	s3	fix	s3-d	yes	yes	yes	PASS	open 5	ok	{"steps":80,"changed_steps":47,"largest_share":0.056,"shots":5}
+r12	s3	fix	s3-f	yes	yes	yes	PASS	open 4	ok	{"steps":80,"changed_steps":43,"largest_share":0.054,"shots":4}
+r14	s3	fix	s3-a	yes	yes	yes	PASS	open 3	ok	{"steps":80,"changed_steps":64,"largest_share":0.072,"shots":4}
+r22	s3	fix	s3-c	yes	yes	yes	PASS	open 3	ok	{"steps":80,"changed_steps":67,"largest_share":0.043,"shots":4}

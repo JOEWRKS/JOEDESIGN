@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>nav with a narrow menu</title>
+<style>
+* { box-sizing: border-box; margin: 0; } body { font: 16px/24px system-ui, sans-serif; }
+header { height: 56px; display: flex; align-items: center; gap: 24px; padding: 0 16px; border-bottom: 1px solid #e5e5e5; }
+nav ul, #menu ul { display: flex; gap: 20px; list-style: none; padding: 0; } a { color: #111; text-decoration: none; line-height: 44px; display: inline-block; }
+.account { margin-left: auto; display: flex; gap: 12px; }
+.menu-button { display: none; width: 44px; height: 44px; border: 0; background: none; font-size: 24px; }
+#menu { position: fixed; inset: 56px 0 0 0; background: #fff; padding: 24px 16px; }
+#menu[hidden] { display: none; } #menu ul { flex-direction: column; gap: 0; }
+main { padding: 32px 16px; }
+@media (max-width: 767px) { nav { display: none; } .account .login { display: none; } .menu-button { display: block; } }
+</style></head>
+<body><header><button class="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button><a href="/" class="logo">SHOP</a>
+<nav aria-label="Categories"><ul><li><a href="/shop?tab=coats">coats</a></li><li><a href="/shop?tab=tops">tops</a></li>
+<li><a href="/shop?tab=bottoms">bottoms</a></li><li><a href="/shop?tab=dresses">dresses</a></li><li><a href="/shop?tab=offers">offers</a></li></ul></nav>
+<div class="account"><a class="login" href="/login">Log in</a><a href="/cart" aria-label="Cart">Cart</a></div></header>
+<div id="menu" hidden><ul><li><a href="/shop?tab=coats">coats</a></li><li><a href="/shop?tab=tops">tops</a></li><li><a href="/shop?tab=bottoms">bottoms</a></li>
+<li><a href="/shop?tab=dresses">dresses</a></li><li><a href="/shop?tab=offers">offers</a></li><li><a href="/login">Log in</a></li></ul></div>
+<main><h1>New in</h1><p>Product cards</p></main>
+<script>
+const b = document.querySelector('.menu-button'), m = document.getElementById('menu');
+b.addEventListener('click', () => { const open = m.hidden; m.hidden = !open; b.setAttribute('aria-expanded', String(open)); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+</script></body></html>

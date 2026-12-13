@@ -75,6 +75,30 @@ In a JOENESS-connected project the same reporting rule also appears in the JOENE
 AGENTS block; DESIGN.md's Report Form is the original, and the AGENTS copy follows it.
 The script reads the form of the text, not the truth of a number.
 
+Gates since the ATELIER postmortem (2026-12-13; SKILL.md "Gates the report check
+enforces"). The script also refuses a report that changes or measures the screen
+without `work kind:`, and, for a visible change, one without a `composition` line
+(full-page captures at ≤480 and ≥1024, `seen:` naming the file and a concrete observation,
+not a verdict word), a `page-audit` line (including narrow reach of search and other
+non-link header functions), a `motion watched`
+line on a motion change, a `critique` line and one line per specialist for material or
+new-direction work, a `## Shot map` for generated or re-cut media, or before/after
+lines with a behaviour cell and `affected rows:` for a removal or replacement. A step
+that found a problem or did not run (page-audit findings, composition `issues`, uneven
+motion or an even result over a line that reads uneven, critique FAIL or not run without a passing re-critique or a quoted user
+acceptance, a specialist not run, affected rows without a results line, rule rows
+admitted not re-run, an honest zero-check visible turn) is held open: it is named under
+남은 문제, and the stamp ends ` open N` (` none-ran` precedes it when no design check
+ran). `--verify` exits 0 when the text matches and nothing is open, 3 when it matches
+with open items, 1 on a mismatch or a finding. Consumer contract (JOENESS): only exit 0
+supports a completion claim; exit 3 means the stamp is genuine and the work is not
+complete; the stamp's prefix `report-check: ok <chars> chars <sha8>` is unchanged, so an
+older consumer that matches the prefix still reads it. With `--project DIR` the script
+reads DESIGN.md (a REACH row with a size ≤480; a rule row for each decision Dn the
+report names, or `no rule row: <why>`) and TASK.md (a zero-check visible turn after one
+is refused). `--audit TASK.md` lists zero-check visible turns, their streaks, and
+stamps whose saved report is missing, unstamped or does not match its text.
+
 ## Rule rows across revisions
 
 A rule keeps one row for the life of DESIGN.md. When a revision brings the rule to new

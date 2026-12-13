@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>header search hidden on narrow screens</title>
+<style>
+* { box-sizing: border-box; margin: 0; } body { font: 16px/24px system-ui, sans-serif; }
+header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid #e5e5e5; }
+a { color: #111; text-decoration: none; line-height: 44px; display: inline-block; }
+form[role="search"] { margin-left: auto; } input[type="search"] { height: 40px; width: 240px; padding: 0 12px; }
+main { padding: 32px 16px; }
+@media (max-width: 767px) { form[role="search"] { display: none; } .cart { margin-left: auto; } }
+</style></head>
+<body><header><a href="/" class="logo">SHOP</a><a href="/shop">Shop</a>
+<form role="search" action="/search"><input type="search" name="q" aria-label="Search products" placeholder="Search"></form>
+<a class="cart" href="/cart">Cart</a></header>
+<main><h1>New in</h1><p>Product cards</p></main></body></html>
