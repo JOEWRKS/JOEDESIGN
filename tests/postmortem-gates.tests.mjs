@@ -3,6 +3,10 @@
 // on synthetic fixtures in fixtures/postmortem-gates/ (an invented shop; no project material). Each defect: the
 // v2.0.2 control arm (report-check read from the v2.0.2 tag) passes the defect report, the current version catches
 // it, and the report that does the skipped step passes (or is held open when that step found a problem).
+// 2.1.0 round 3 (user decision: keep only what a machine decides for certain) removed the gates that read word
+// lists in the prose: the motion-change inference (defect 2), the generated-media trigger (4), the removal
+// trigger (5) and the zero-check honesty sentence (9, now always one open item). Those defect reports are still
+// not complete (other gates or an open item), but the defect-specific rule is gone; the table records it.
 // The same cases on the original project material run in tests/atelier-local.tests.mjs when that local folder exists.
 // Browser cases need Chrome or Edge and skip without one.
 import test from 'node:test';
@@ -28,23 +32,25 @@ const tagged = (file) => { const out = join(tmp, file.split('/').pop()); writeFi
 const { check: check202 } = await import(tagged('skills/joedesign/scripts/report-check.mjs'));
 
 const CASES = [
-  // defect, fixture, rules the current version must raise on the defect report, open items of the fixed report
+  // defect, fixture, rules (or open items) the current version raises on the defect report, open items of the
+  // fixed report; rules marked in the comment are the generic gates left after the defect's own gate was removed
   [1, 'd1-composition', ['R9', 'R10'], []],
-  [2, 'd2-motion', ['R11'], ['motion']],
+  [2, 'd2-motion', ['R8', 'R9', 'R10'], ['motion']], // own gate (R11 motion inference) removed in round 3
   [3, 'd3-critique', ['R12', 'R14'], ['critique']],
-  [4, 'd4-shots', ['R13'], []],
-  [5, 'd5-removal', ['R5'], []],
+  [4, 'd4-shots', ['R8', 'R9', 'R10'], []], // own gate (R13 generation trigger) removed in round 3
+  [5, 'd5-removal', ['R8', 'R9', 'R10'], []], // own gate (R5 removal trigger) removed in round 3
   [6, 'd6-reach', ['R10'], ['composition', 'page-audit']],
   [7, 'd7-capture', ['R9', 'R10'], ['composition', 'page-audit']],
-  [9, 'd9-zero-check', ['R15'], []],
+  [9, 'd9-zero-check', ['open:visual change'], []], // R15 honesty sentence removed: a zero-check visible turn is always open
   [10, 'd10-specialists', ['R12', 'R14'], ['impeccable']],
 ];
 
 for (const [n, name, expected, open] of CASES) {
-  test(`defect ${n}: v2.0.2 passes ${name}; the current check does not`, () => {
+  test(`defect ${n}: v2.0.2 passes ${name}; the current check does not let it complete`, () => {
     const text = read('reports', `${name}.md`);
     assert.deepEqual(check202(text), [], 'control arm must miss the defect');
-    const got = rules(analyze(text).findings);
+    const a = analyze(text);
+    const got = [...rules(a.findings), ...a.open.map(([o]) => `open:${o}`)];
     for (const r of expected) assert.ok(got.includes(r), `expected ${r} in ${got.join(',')}`);
   });
   test(`defect ${n}: the report that does the step passes, open items held: ${open.join(', ') || 'none'}`, () => {
@@ -76,10 +82,8 @@ test('defect 4: a shot without a reference frame is refused, row by row', () => 
   assert.match(f[0][2], /far zoom/);
 });
 
-test('defect 5: a removal pair without the behaviour cell, with a dropped behaviour, or with an unrun row is flagged', () => {
+test('defect 5: a dropped behaviour is a differing pair, and an affected row without its line is held open', () => {
   const t = read('fixed', 'd5-removal.md');
-  const noBehaviour = t.replace(/ \| pinned hold, card shrink \(D12, D13\)/g, '');
-  assert.ok(analyze(noBehaviour).findings.some((f) => f[1] === 'R5' && /behaviour/.test(f[3])));
   const lost = t.replace('| `/` | pinned hold, card shrink (D12, D13) — decided in rev5 DEC-020', '| `/` | none');
   assert.ok(analyze(lost).findings.some((f) => f[1] === 'R5' && /differ/.test(f[3])), 'a dropped behaviour is a differing pair');
   const unrun = t.replace('affected rows: H1', 'affected rows: H1, S1');
@@ -95,13 +99,13 @@ test('defect 6: a project DESIGN.md without a REACH row is flagged; with one it 
   assert.ok(!analyze(t, { project: dir }).findings.some((f) => f[1] === 'P1'));
 });
 
-test('defect 7: a `seen:` that names no file or says only a verdict word fails', () => {
+test('defect 7: a `seen:` that names no file or holds under five words fails', () => {
   const t = read('fixed', 'd1-composition.md');
-  const vague = t.replace(/seen: the statement leads[^(]*/, 'seen: looks good, no issues ');
-  assert.ok(analyze(vague).findings.some((f) => f[1] === 'R9' && /concrete/.test(f[3])));
+  const vague = t.replace(/seen: the statement leads[^(]*/, 'seen: looks good ');
+  assert.ok(analyze(vague).findings.some((f) => f[1] === 'R9' && /five words/.test(f[3])));
   const noFile = t.replace('(captures home-390x844-full.png, home-1440x900-full.png)', '(captures attached)');
   assert.ok(analyze(noFile).findings.some((f) => f[1] === 'R9'));
-  assert.equal(seenProblem('seen: 확인함, 정상 (captures a.png)')?.includes('concrete'), true);
+  assert.equal(seenProblem('seen: 확인함, 정상 (captures a.png)')?.includes('five words'), true);
   assert.equal(seenProblem('seen: the statement leads, six cards follow, the band meets the footer (captures a.png)'), null);
 });
 
@@ -115,11 +119,6 @@ test('defect 8: decisions named in the report with no rule row are flagged (D20,
   assert.deepEqual(analyze(t, { project: dir }).findings.filter((f) => f[1] === 'P2'), []);
 });
 
-test('defect 8: a report admitting the rule table was not re-measured holds that open', () => {
-  const t = read('fixed', 'd9-zero-check.md').replace('실제 기기는 미확인으로 남아 있다.', '실제 기기는 미확인으로 남아 있고, 디자인 규칙표 재측정은 안 함.');
-  assert.deepEqual(openNames(analyze(t)), ['rule rows']);
-});
-
 test('defect 9: a zero-check turn after unchecked visible turns is refused (TASK T12, T13)', () => {
   const p3 = analyze(read('reports', 'd9-zero-check.md'), { project }).findings.find((f) => f[1] === 'P3');
   assert.ok(p3);
@@ -127,16 +126,12 @@ test('defect 9: a zero-check turn after unchecked visible turns is refused (TASK
   assert.ok(!analyze(read('fixed', 'd9-zero-check.md'), { project }).findings.some((f) => f[1] === 'P3'));
 });
 
-test('defect 9: an honest zero-check report is stamped `none-ran open 1`, never plain ok', () => {
-  const t = read('reports', 'd9-zero-check.md')
-    .replace('- 해결: 제출 시 메뉴를 닫음', '- 해결: 없음')
-    .replace('- 남은 문제: 실제 기기 미확인', '- 남은 문제: 메뉴 변경 미검증(디자인 검사 안 함); 실제 기기 미확인')
-    .replace('design checks: none ran', 'design checks: none ran\n\nwork kind: local repair');
+test('defect 9: a zero-check report that changed visible files is stamped `none-ran open 1`, whatever its prose says', () => {
+  const t = read('reports', 'd9-zero-check.md').replace('design checks: none ran', 'design checks: none ran\n\nwork kind: local repair');
   assert.deepEqual(analyze(t).findings, []);
   assert.match(stamp(t), / none-ran open 1$/);
   assert.match(stamp('- 작업: 문서만 고침\n\ndesign checks: none ran\n'), / none-ran$/);
 });
-
 test('defect 9: --audit lists the zero-check streak and stamps that cannot be verified', () => {
   const r = auditTask(join(project, 'TASK.md'));
   const by = (rule) => r.findings.filter((f) => f[0] === rule).map((f) => f[1]);
@@ -160,10 +155,8 @@ test('defect 9: --verify exits 3 while open items remain, 0 when complete, 1 on 
   assert.equal(run(`${open}\n${stamp(open).replace(/ open 1$/, '')}\n`).status, 1, 'dropping the open suffix is a mismatch');
 });
 
-test('defect 10: a specialist that did not run cannot pass a claim; one that ran names its SKILL.md and hash', () => {
+test('defect 10: a specialist that ran names its SKILL.md and hash; a missing line is flagged', () => {
   const t = read('fixed', 'd10-specialists.md');
-  const claim = `${t}\nImpeccable craft review passed on every screen (4 sizes x tour, rendered).\n`;
-  assert.ok(analyze(claim).findings.some((f) => f[1] === 'R14' && /impeccable/.test(f[3])));
   const unnamed = t.replace('skills/ui-ux-pro-max/SKILL.md sha256 1d2e3f40', 'subagent');
   assert.ok(analyze(unnamed).findings.some((f) => f[1] === 'R14' && f[2] === 'ui-ux-pro-max'));
   const missingLine = t.replace(/^- impeccable \|.*\n/m, '');

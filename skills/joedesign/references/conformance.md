@@ -52,8 +52,7 @@ verified or done. Before a report is sent, the whole message is written to a fil
 and run through `scripts/report-check.mjs`, which flags a missing results list (a turn
 with no design check says `design checks: none ran` instead), a fix line whose result
 is not `fixed` or `changed`, a check outcome stated outside the list without its
-scope, rendered-or-code and spot check outcome, a `changed` fix called resolved, done or
-closed in a sentence that names it, and
+scope, rendered-or-code and spot check outcome, and
 a move, overlap, hide or merge without `before:`/`after:` lines per element (or one
 `display unchanged` line) or with a differing pair not recorded as `product decision
 pending`, and a report that says CSS was injected for the measurement (an inject word
@@ -77,19 +76,17 @@ AGENTS block; DESIGN.md's Report Form is the original, and the AGENTS copy follo
 The script reads the form of the text, not the truth of a number.
 
 Gates since the ATELIER postmortem (2026-12-13; SKILL.md "Gates the report check
-enforces"). The script also refuses a report that changes or measures the screen
-without `work kind:`, and, for a visible change, one without a `composition` line
-(full-page captures at ≤480 and ≥1024, `seen:` naming the file and a concrete observation,
-not a verdict word), a `page-audit` line (including narrow reach of search and other
-non-link header functions), a `motion watched`
-line on a motion change, a `critique` line and one line per specialist for material or
-new-direction work, a `## Shot map` for generated or re-cut media, or before/after
-lines with a behaviour cell and `affected rows:` for a removal or replacement. A step
-that found a problem or did not run (page-audit findings, composition `issues`, uneven
-motion or an even result over a line that reads uneven, critique FAIL or not run without a passing re-critique or a quoted user
-acceptance, a specialist not run, affected rows without a results line, rule rows
-admitted not re-run, an honest zero-check visible turn) is held open: the report states it
-as remaining work, and the stamp ends ` open N` (` none-ran` precedes it when no design check
+enforces"). The gates read only explicit lines (`work kind:`, the changed-files line,
+result lines, `## Shot map`, `affected rows:`, and DESIGN.md and TASK.md with
+`--project`), never word lists in prose (2.1.0 round 3). The script refuses a report that
+changes or measures the screen without `work kind:`, and, for a visible change, one without
+a `composition` line (full-page captures at ≤480 and ≥1024, `seen:` naming the file in at
+least five words) and a `page-audit` line, and for material or new-direction work one
+without a `critique` line and one line per specialist. A step that found a problem or did
+not run (page-audit findings, composition `issues`, an uneven `motion watched` line or one
+whose copied tool reading is uneven, critique FAIL or not run without a passing
+re-critique or a quoted user acceptance, a specialist not run, an affected row without a
+results line, a zero-check turn that changed visible files) is held open, and the stamp ends ` open N` (` none-ran` precedes it when no design check
 ran). `--verify` exits 0 when the text matches and nothing is open, 3 when it matches
 with open items, 1 on a mismatch or a finding. Consumer contract (JOENESS): only exit 0
 supports a completion claim; exit 3 means the stamp is genuine and the work is not

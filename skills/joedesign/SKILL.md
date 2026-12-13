@@ -199,39 +199,29 @@ route. Continue independent authorized work without expanding an unproved direct
 
 ## Gates the report check enforces
 
-`report-check.mjs` refuses a report that skips a step this work needs, and holds open
-(stamp ending ` open N`, `--verify` exit 3 = not complete) one whose step found a problem
-or did not run; each open item is stated as remaining work, never as resolved. A report that changes or
-measures the screen says `work kind: local repair | material | new direction | review
-only | no visual change`. Visible changes then need:
+`report-check.mjs` reads only what a machine can decide: the `work kind:` and changed-files
+lines, result lines, a `## Shot map` table, `affected rows:`, and with `--project` DESIGN.md
+and TASK.md. It refuses a report that misses a line the work needs and holds open (stamp
+` open N`, `--verify` exit 3 = not complete) a line whose step found a problem or did not run.
+`work kind: local repair | material | new direction | review only | no visual change` is
+required when the report changes or measures the screen. Visible changes then need:
 - `composition <page> | read | 390x844, 1440x900 full page | rendered | seen: <what leads,
-  what repeats, how sections meet> (captures a.png, b.png)`: one full-page capture per
-  size, the narrowest (≤480) and widest (≥1024) read by a person (`issues` stays open).
-  `seen:` names the file and what it shows; a verdict word ("looks good", 정상) fails.
-  The check reads text: it cannot prove a person looked, only that the claim is concrete.
-- `page-audit | N finding(s) | ...`: copy the line `scripts/page-audit.mjs` prints (full-page
-  captures, repeated section compositions, clipped text, header destinations and functions
-  such as search unreachable at narrow sizes); findings or `not run` stay open.
-- On a motion change, `motion watched | even|uneven | ... | seen: ... (sheet.png)` from
-  `scripts/filmstrip.mjs` (a tracked element's box, transform, opacity and clip-path sampled
-  every frame under a wheel, touch swipe or time gesture, with a contact sheet); frame time
-  alone is not motion evidence. Keep the tool's verdict: a result of even over a line that
-  reads uneven, or moved on under half its frames, stays open until watched again.
-- Material or new-direction work: a `critique` line, and one line per specialist
-  (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`). A FAIL or not-run
-  critique stays open until a passing `re-critique` line or `accepted by user: "<quote>"`,
-  and the report names the fix and re-critique as the next work.
-- Generated or re-cut media: a `## Shot map` table, `shot | reference frame (file or URL +
-  time) | match | camera`, every shot mapped to a reference before it is made.
-- Removing or replacing an element: before/after lines with a fourth cell for its
-  behaviour (pin, scrub, shrink, focus) and `affected rows: <IDs>`, each re-run.
-- `design checks: none ran` on a visible change passes only when the report calls the
-  change unverified and nothing resolved (stamp ` none-ran open 1`).
-With `--project DIR` (default: the current folder when it has DESIGN.md) the check also
-reads DESIGN.md (a REACH row at ≤480 must exist; each decision Dn the report names needs
-a rule row or `no rule row: <why>`) and TASK.md (a further zero-check visible turn after
-one is refused). `report-check.mjs --audit TASK.md` lists zero-check streaks and stamps
-whose saved report is missing, unstamped or does not match.
+  what repeats, how sections meet> (captures a.png, b.png)`: one capture per size, the
+  narrowest (≤480) and widest (≥1024); `seen:` names the file and says what it shows.
+- `page-audit | N finding(s) | ...` as `scripts/page-audit.mjs` prints it.
+- Material or new-direction work: a `critique` line and one line per specialist
+  (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
+Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
+that is uneven (or whose copied tool reading is), a FAIL or not-run critique until a passing
+`re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
+ID with no results line, and `design checks: none ran` on changed visible files (` none-ran
+open 1`). Shot map rows need a reference file or URL and a time. `--project` adds the REACH
+row and Dn-rule-row checks and refuses a second zero-check visible turn; `--audit TASK.md`
+lists zero-check streaks and stamps that do not verify. The check reads text: it cannot
+prove a person looked. By principle, not by the check: a motion change is watched with
+`scripts/filmstrip.mjs`, generated or re-cut media is mapped shot by shot before it is made,
+a removed element's behaviour and affected rows travel with its before/after lines, and a
+`changed` fix and every open item are stated as remaining work.
 
 ## Direct observation of colour and motion
 

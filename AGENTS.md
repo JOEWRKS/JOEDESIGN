@@ -5,18 +5,23 @@
 - 지시: 부모 세션 위임 과제다.
   - 1차(사용자 지시 2026-12-13): 결함은 모두 고친다, 결함마다 재현 시험(v2.0.2는 실패, 수정본은 통과), 선택 단계는 건너뛸 수 없는 관문으로.
   - 2차: ATELIER 자료는 공개 저장소 밖으로(사용자 "로컬에만"), 닫을 수 있는 한계 닫기, 대조군 행동 시험(24회 + 블라인드 채점 3, 사용자가 크기 수락).
-  - 3차(사용자 승인, 부모 세션 전달): JOENESS 한 줄 보고 원칙에 맞춰 6항목 위치 규칙을 지우고, 정직성 검사는 칸 이름 없이 동작하게 한다.
+  - 3차(사용자 승인, 부모 세션 전달): JOENESS 한 줄 보고 원칙에 맞춰 6항목 위치 규칙을 지운다.
+  - 4차(사용자 결정 "걷어내기"): 단어 목록으로 판정하는 검사를 모두 지우고, 기계로 확실한 것만 남긴다.
   - 브랜치는 `claude/atelier-postmortem-fixes-030ded`(워크트리)이고, ATELIER는 읽기만 한다.
 - 변경:
   - report-check `analyze()` 관문: R8~R16, P1~P3, 도장 접미사 ` none-ran`/` open N`, `--verify` exit 3, `--audit`, `--project`. `seen:`은 파일 이름과 구체적 관찰을 요구, motion watched 결과와 같은 줄 수치가 어긋나면 열림.
   - 새 스크립트 `page-audit.mjs`(검색 등 기능 도달성 포함), `filmstrip.mjs`(휠·스와이프·시간, clip-path 표본).
   - sample-pixels JPEG·WebP와 새 모드, doctor `claims_blocked`.
   - SKILL.md "Gates" 절, DESIGN 템플릿 REACH 행·Report Form, conformance, CHANGELOG 미게시 절.
-  - 3차: R6·R6a·R6b 삭제. R4·R11·R12·R15·R16과 바뀐 파일 읽기는 문장의 말(해결·완료 대 남은·미확인, 변경 동사)로 판정. Report Form 순서는 결론 → 결과 목록 → 설명 → 도장.
+  - 3·4차:
+    - R4, R6, R6a, R6b, R16을 지웠다.
+    - 관문은 명시적 줄만 읽는다: `work kind:`, 바뀐 파일 줄, 결과 줄, Shot map 표, `affected rows:`, `--project`.
+    - 산문 낱말 트리거(R11 모션 추정, R12 산문, R13 생성, R5 제거, R14 주장, 재측정 문장, R15 정직성 문장)를 지웠다.
+    - Report Form 순서는 결론 → 결과 목록 → 설명 → 도장이다.
 - 자료: 공개 시험은 합성(`fixtures/postmortem-gates/`). 원래 자료는 `local/atelier-postmortem/`(gitignore), `tests/atelier-local.tests.mjs`가 있을 때만 돌고 없으면 22건 건너뜀을 센다. 미게시 이력은 aa82803 위 한 커밋으로 다시 만들었다.
 - 게이트:
-  - 3차 뒤: node 120/120(로컬 자료 없으면 98 + 건너뜀 22), python 150 OK(건너뜀 2).
-  - 274개 형식 규칙: 2차까지는 v2.0.2와 같았다. 3차에서 R6a 103·R6b 7건이 빠지고 R4는 4건에서 2건이 됐다(오탐 2건 해소).
+  - 4차 뒤: node 119/119(로컬 자료 없으면 97 + 건너뜀 22; 브라우저 타이밍 시험 하나는 부하 중 실패, 단독 재실행 통과), python 150 OK(건너뜀 2).
+  - 274개 형식 규칙은 2차까지 v2.0.2와 같았다. 4차에서 R6a 103, R6b 7, R4 4건이 빠졌다. 관문 증감은 CHANGELOG에 있다.
   - 행동 시험 24회: 채점 통과 v2.0.2 11/12, 수정본 10/12(우위 없음). 수정본 보고 11/12가 열린 항목으로 완료를 막음. 기록은 evals/atelier-postmortem-20261213/report.md.
 - 완료 순서: 로컬 커밋까지 한다. push·태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤에 한다.
 

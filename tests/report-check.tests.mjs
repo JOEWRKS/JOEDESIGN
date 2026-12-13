@@ -65,19 +65,11 @@ test('a turn with no design check says so in one line instead of a results list'
   assert.deepEqual(rules('- 작업: 토큰 이름 정리.\n\n디자인 검사: 실행 안 함. 간격은 통과합니다.\n'), ['R3']);
 });
 
-test('a changed fix called resolved or done is flagged (R4), by words, with or without a 해결 slot', () => {
+test('2.1.0: R4 is removed; a `changed` fix line already says the fix is unconfirmed', () => {
   const fix = '- 말풍선 잘림 수정 | changed | 2 sizes x 1 state, light | rendered | not spot-checked\n';
-  // an older report's 해결 slot still reads as a claim; 해결: 없음 does not
-  assert.deepEqual(rules(`- 해결: 말풍선 잘림 수정, 캡처로 확인.\n\n${fix}`), ['R4']);
-  assert.deepEqual(rules(`- 해결: 없음.\n- 남은 문제: 말풍선 잘림 수정은 확인 전.\n\n${fix}`), []);
-  assert.deepEqual(rules(`- 해결: 말풍선 잘림 수정.\n\n- 말풍선 잘림 수정 | fixed | 2 sizes x 1 state, light | rendered | 360x640: 4px before / 0 after, capture\n`), []);
-  // no slots: a conclusion that calls it done is flagged, one that leaves it unverified is not
-  assert.deepEqual(rules(`말풍선 잘림을 고쳤고 작업을 완료했다.\n\n${fix}`), ['R4']);
-  assert.deepEqual(rules(`말풍선 잘림 fix: done.\n\n${fix}`), ['R4']);
-  assert.deepEqual(rules(`말풍선 잘림 수정은 넣었지만 아직 화면에서 확인하지 못해 남은 일이다.\n\n${fix}`), []);
-  assert.deepEqual(rules(`말풍선 잘림 fix is in, not yet observed: it remains open.\n\n${fix}`), []);
-  // a done-word about something else does not name this fix
-  assert.deepEqual(rules(`토큰 이름 정리는 완료했다. 말풍선 잘림 수정은 미확인.\n\n${fix}`), []);
+  assert.deepEqual(rules(`- 해결: 말풍선 잘림 수정, 캡처로 확인.\n\n${fix}`), []);
+  // `fixed` still needs an observation in the spot check cell (R2)
+  assert.deepEqual(rules('- 말풍선 잘림 수정 | fixed | 2 sizes x 1 state, light | rendered | not spot-checked\n'), ['R2']);
 });
 
 test('the ok stamp binds the checked text: verify matches the same text and rejects a changed or unstamped one', async () => {

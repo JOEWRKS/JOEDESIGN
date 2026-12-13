@@ -140,8 +140,7 @@ line `design check results:` and the list under it (or `design checks: none ran`
 paragraphs, each outcome sentence with its parenthesis; (5) when the report is
 stamped, the `report-check: ok <chars> chars <sha8>` line (with ` none-ran` / ` open N`
 when the check adds them), always the last line.
-A one-line title may precede (1). The check reads the words, not the slots: a sentence
-that calls a `changed` fix or an open item resolved, done or closed is refused.
+A one-line title may precede (1).
 
 ## Open Decisions / Evidence Boundary
 

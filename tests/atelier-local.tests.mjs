@@ -33,10 +33,13 @@ if (!present) {
   const { check: check202 } = await import(pathToFileURL(join(tmp, 'rc202.mjs')).href);
   assert.equal(spec.cases.length * 2 + 4, EXPECTED_CASES, 'cases.json and this file agree on the case count');
   for (const c of spec.cases) {
-    test(`local defect ${c.defect}: v2.0.2 passes the project report; the current check raises ${c.rules.join(', ')}`, () => {
+    // round 3 removed the word-list gates; cases.json lists what still holds (`open:<item>` for an open item, empty
+    // when no machine gate is left for that report)
+    test(`local defect ${c.defect}: v2.0.2 passes the project report; the current check raises ${c.rules.join(', ') || 'nothing (gate removed)'}`, () => {
       const text = read('reports', c.file);
       assert.deepEqual(check202(text), []);
-      const got = rules(analyze(text).findings);
+      const a = analyze(text);
+      const got = [...rules(a.findings), ...a.open.map(([o]) => `open:${o}`)];
       for (const r of c.rules) assert.ok(got.includes(r), `expected ${r} in ${got.join(',')}`);
     });
     test(`local defect ${c.defect}: the fixed report passes, open: ${c.open.join(', ') || 'none'}`, () => {

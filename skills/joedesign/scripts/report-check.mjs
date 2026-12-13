@@ -20,9 +20,8 @@
 //       same or a higher level; and technical checks (tests, type check, build, lint,
 //       validators). Either is read by R3 again when the sentence names a design check
 //       (spacing, overflow, S1 ...).
-//   R4  a fix whose list line says `changed` is not called resolved, done or closed (해결,
-//       완료, 고쳤다, resolved, closed ...) in a sentence outside the list that names it; an
-//       unconfirmed fix is stated as remaining work (2.1.0: read by words, not by a report slot)
+//   (R4, which read a `changed` fix named under the JOENESS 해결 line, was removed in 2.1.0
+//   with the six lines; `changed` already says the fix is unconfirmed.)
 //   R5  a report that says it moved, overlapped, hid or merged an existing element
 //       carries `before: element | content shown | route` and `after: ...` lines for
 //       each element (or one `display unchanged` line); when a pair differs, the report
@@ -64,19 +63,6 @@ import { join, dirname, resolve } from 'node:path';
 
 const NONE_RAN = /design checks?:\s*none ran|디자인 검사\s*[:：]\s*(?:실행\s*안\s*함|없음|돌리지\s*않음)/i;
 const STAMP_LINE = /^report-check: ok (\d[\d,]*) chars ([0-9a-f]{8})(?: none-ran)?(?: open \d+)?\s*$/;
-// R4/R15/R16: a sentence that calls something resolved, done or closed ...
-const DONE_WORD = /해결|완료|고쳤|고쳐졌|고침|끝났|마쳤|닫았|\b(?:resolved|closed|done|complete[ds]?|finished|fixed)\b/i;
-// ... unless it says the thing is not done, remains, or is unverified
-const NOT_DONE = new RegExp([
-  /(?:미|비)\s*(?:해결|완료)|(?:해결|완료|고쳐|끝나|닫)[^.。\n]{0,14}(?:아님|아니|않|못|안\s*(?:됨|됐|했|함)|전|대기|없음|막)/.source,
-  /남은|남아|남김|남겨|미검증|미확인|확인\s*(?:전|안|못)|대조\s*안|아직/.source,
-  /\bnot\s+(?:yet\s+)?(?:resolved|closed|done|complete\w*|finished|fixed)|\bun(?:resolved|finished|verified|confirmed)\b/.source,
-  /\b(?:remain\w*|open|pending|unchecked|not\s+(?:spot-)?checked|not\s+confirmed)\b/.source,
-].join('|'), 'i');
-export function claimsDone(sentence) {
-  return DONE_WORD.test(sentence) && !NOT_DONE.test(sentence);
-}
-
 export function normalize(text) {
   return text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
 }
@@ -263,8 +249,6 @@ export function check(text) {
   let inCode = false;
   let shortRow = null;
   let noneRan = false;
-  const changedFixes = []; // [lineNo, name]
-  const proseSentences = []; // [lineNo, sentence] outside the list and code blocks
   const baLines = []; // [lineNo, 'before'|'after', cells]
   let relocateAt = 0;
   let displaySame = false;
@@ -311,7 +295,6 @@ export function check(text) {
       }
       if (FIX_NAME.test(cells[0]) && !BEFORE_FIX.test(cells[0])) {
         const word = cells[1].trim().toLowerCase();
-        if (word === 'changed') changedFixes.push([no, cells[0]]);
         if (word !== 'fixed' && word !== 'changed') {
           findings.push([no, 'R2', cells[0],
             `a fix line's result is \`fixed\` or \`changed\`, not \`${cells[1]}\``]);
@@ -334,7 +317,6 @@ export function check(text) {
     const plain = raw.replaceAll('`', '').replaceAll('**', '')
       .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '');
     for (const s of sentences(plain)) {
-      proseSentences.push([no, s]);
       if (!injectedAt && saysInjected(s)) injectedAt = no;
       ownCss.push(...ownClauses(s));
     }
@@ -366,17 +348,6 @@ export function check(text) {
       'no results list: give each check that ran one line ' +
       '`check | result | sizes x states, mode | rendered or code | spot check`, ' +
       'or say `design checks: none ran`']);
-  }
-  // R4: a `changed` fix called resolved, done or closed in a sentence that names it
-  for (const [fixNo, name] of changedFixes) {
-    const tokens = name.replace(/\bfix\b|수정|고침|변경/gi, ' ').split(/[^\p{L}\p{N}]+/u)
-      .filter((t) => t.length >= 2);
-    const hit = proseSentences.find(([, s]) => tokens.some((t) => s.includes(t)) && claimsDone(s));
-    if (hit) {
-      findings.push([hit[0], 'R4', name,
-        `this fix is \`changed\` on line ${fixNo} (no direct observation yet), but this sentence calls it resolved or done: ` +
-        'state an unconfirmed fix as remaining work (not yet observed), not as resolved']);
-    }
   }
   // R7: the report says CSS was injected; a bare `rendered` line does not say which measurement it was
   if (injectedAt) {
@@ -434,20 +405,16 @@ export function check(text) {
 // Completion gates (2.1.0, ATELIER postmortem 2026-12-13). The form rules above prove the shape of
 // a report; these make the steps the postmortem found skipped impossible to skip silently. Each gate
 // either finds an error (no stamp) or records an OPEN item: the report may be sent, its stamp says
-// `open <n>`, the report names each item as remaining work, and `--verify` exits 3 (not complete) until a
-// later report closes them. See SKILL.md step 6 and the DESIGN template's Report Form.
+// `open <n>`, and `--verify` exits 3 (not complete) until a later report closes them. 2.1.0 round 3: a gate
+// reads only what a machine can decide for certain: the `work kind:` and changed-files lines, result lines,
+// the `## Shot map` table, `affected rows:`, and with --project DESIGN.md and TASK.md. Nothing is read
+// from word lists in the report's prose.
 const LABEL = (words) => new RegExp(`^\\s*(?:[-*+]\\s*)?\\**\\s*(?:${words})\\s*\\**\\s*[:\uFF1A]\\s*(.*)$`, 'i');
 const CHANGED_LINE = LABEL('\uC5C5\uB370\uC774\uD2B8\\s*\uD30C\uC77C|\uBCC0\uACBD\\s*\uD30C\uC77C|\uBC14\uB010\\s*\uD30C\uC77C|changed(?:\\s+files)?|updated\\s+files|files\\s+changed');
-// a sentence that says this turn changed something (the report's own words, not a slot name)
-const CHANGE_VERB = /바꿨|바꿈|바꾸었|바꿔|고쳤|고침|수정(?:했|함|하고|하여|해)|추가(?:했|함|하고)|만들었|넣었|적용(?:했|함)|교체|줄였|늘렸|구현|조정(?:했|함)|\b(?:changed|added|edited|updated|replaced|swapped|made|built|implemented|tuned|adjusted|fixed|reworked|rewrote)\b/i;
-const CHANGE_NOT = /(?:바꾸|고치|수정하|건드리|손대|변경하)지\s*(?:않|말|못)|안\s*(?:바꿨|고쳤|건드렸|손댔)|(?:변경|수정)\s*(?:없|안\s*함)|\b(?:not|never|didn't|did not|no)\s+(?:\w+\s+)?(?:chang|edit|touch|modif)\w*/i;
-// a file named as something looked at (capture, sheet, recording), not as a changed product file
-const LOOKED_AT = /captures?|screenshots?|sheets?|filmstrip|contact|recording|캡처|시트|녹화|\bseen\b|보임/i;
 const KIND_LINE = LABEL('work\\s*kind|\uC791\uC5C5\\s*\uC885\uB958');
 const AFFECTED_LINE = LABEL('affected\\s+rows|\uC601\uD5A5\\s*(?:\uBC1B\uB294\\s*)?\uD589');
 const VISUAL_FILE = /[\w@./{}*,-]*\.(?:css|scss|sass|less|tsx|jsx|vue|svelte|html?|svg|png|jpe?g|webp|avif|gif|mp4|webm|mov)\b/gi;
 const NOT_PRODUCT = /(?:^|[/`\s(])(?:work|captures?|evals?|fixtures?|tests?|__tests__|scripts)\//i;
-const MEDIA_WORD = /\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uB8E9\uBD81|\b(?:clips?|videos?|images?|stills?|photos?)\b/i;
 const KINDS = [
   ['none', /no visual change|\uD654\uBA74\s*\uBCC0\uACBD\s*\uC5C6\uC74C|visual\s*change\s*none|\uBE44\uC2DC\uAC01/i],
   ['review', /review only|\uAC80\uD1A0\uB9CC|\uB9AC\uBDF0\uB9CC/i],
@@ -455,78 +422,44 @@ const KINDS = [
   ['material', /material|\uBB3C\uC9C8\uC801|\uD655\uC7A5|redesign|\uC7AC\uC124\uACC4/i],
   ['local', /local repair|local|\uAD6D\uC18C|\uBD80\uBD84\s*\uC218\uC815|repair/i],
 ];
-const MOTION_WORD = /\uC560\uB2C8\uBA54\uC774\uC158|\uBAA8\uC158|\uC6C0\uC9C1\uC784|\uC804\uD658|\uC2A4\uD06C\uB864|\uC2A4\uD06C\uB7FD|\uCD95\uC18C|\uC904\uC5B4|\uB4F1\uC7A5|\uD68C\uC804|\uC7AC\uC0DD|\uC601\uC0C1|\uD074\uB9BD|\uC774\uC9D5|\uD328\uB7F4\uB799\uC2A4|\uC2DC\uCC28|\b(?:animat\w*|transition\w*|keyframes?|motion|scrub\w*|scroll\w*|parallax|sticky|shrink\w*|reveal\w*|appear\w*|rotat\w*|video|clip|easing)\b/i;
-const FRAME_ONLY = /\b(?:fps|frame\s*time|ms|jank|long\s*tasks?)\b|\uD504\uB808\uC784\s*\uC2DC\uAC04|\uD504\uB808\uC784\uB960/i;
-const GEN_TOOL = /\b(?:Kling|Midjourney|MJ|Higgsfield|nano-banana(?:-pro)?|Runway|Sora|Veo|Pika|Luma|Seedance|Flux|DALL-?E|Imagen|Stable Diffusion)\b/i;
-const GEN_MEDIA = /(?:\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uCEF7|\uB8E9\uBD81|\uD0A4\uD504\uB808\uC784|\b(?:clips?|videos?|images?|stills?|frames?|shots?|keyframes?)\b)[^.\n|]{0,24}(?:\uC0DD\uC131|\uB9CC\uB4E4|\bgenerat\w*|\bcreat\w*|\brender\w*)|(?:\uC0DD\uC131|\bgenerat\w*)[^.\n|]{0,16}(?:\uC601\uC0C1|\uC0AC\uC9C4|\uC774\uBBF8\uC9C0|\uD074\uB9BD|\uB8E9\uBD81|\b(?:clips?|videos?|images?|stills?)\b)|(?:\uD06C\uB86D|\uC798\uB77C|\bcrop\w*|\bzoom\w*|\bKen Burns\b)[^.\n|]{0,30}(?:\uC601\uC0C1|\uC2DC\uC548|\bvideo|\bclip|\bmotion)/i;
 const SHOT_HEAD = /^\s{0,3}#{2,4}\s*(?:shot map|\uC0F7\s*(?:\uB300\uC751\uD45C|\uB9F5)|\uCEF7\s*\uB300\uC751\uD45C)\b/i;
 const NO_REF = /^(?:-|\u2014|\u2013|none|\uC5C6\uC74C|n\/?a|invented|new|\uC5C6\uB294\s*\uC7A5\uBA74|no reference|\uB808\uD37C\uB7F0\uC2A4\s*\uC5C6\uC74C)?$/i;
 const REF_PLACE = /\.[a-z0-9]{3,4}\b|https?:\/\/|\//i;
 const REF_TIME = /\d+(?:\.\d+)?\s*(?:s|\uCD08)\b|@\s*\d|#t=|\bframe\s*\d|\uD504\uB808\uC784\s*\d|\b\d{1,2}:\d{2}\b/i;
-const REMOVE = /\uC5C6\uC574|\uC5C6\uC570|\uC5C6\uC560|\uC81C\uAC70|\uC0AD\uC81C(?:\uD588|\uD568|\uD558\uACE0)|\uAD50\uCCB4|\uBC14\uAFD4\s*\uB07C|\uB300\uCCB4(?:\uD588|\uD568|\uD558\uACE0)|\uBE90|\uBE7C\uACE0|\b(?:removed|replaced|swapped|dropped|deleted)\b/i;
-const REMOVE_NOT_UI = /\uB85C\uADF8|\blogs?\b|\uCE90\uC2DC|\bcache\b|\uC8FC\uC11D|\bcomments?\b|\uC758\uC874|dependenc|\bimports?\b|\uCF54\uB4DC|\bcode\b|\uD328\uD0A4\uC9C0|\bpackages?\b|\uACBD\uACE0|\bwarnings?\b|\uC784\uC2DC|\btemp\b|\uC911\uBCF5|\bduplicat\w*|\uCF58\uC194|\bconsole\b|\uB300\uC0C1\uC5D0\uC11C|\uBC94\uC704\uC5D0\uC11C|\bfrom (?:the )?(?:scope|check|count)/i;
 const COMPOSITION = /^(?:composition|\uAD6C\uC131)\b/i;
 const PAGE_AUDIT = /^page[- ]?audit\b/i;
 const MOTION_WATCHED = /^(?:motion\s+watched|\uBAA8\uC158\s*\uAD00\uCC30|\uC6C0\uC9C1\uC784\s*\uAD00\uCC30)\b/i;
 const CRITIQUE = /^(?:re-?)?critique\b|^(?:\uC7AC)?\uBE44\uD3C9\b|^critic\b/i;
 const RECRITIQUE = /^re-?critique\b|^\uC7AC\uBE44\uD3C9\b/i;
 const SPECIALISTS = [
-  ['impeccable', /impeccable/i, /craft|polish|visual quality|\uC2DC\uAC01\s*\uD488\uC9C8|\uC644\uC131\uB3C4/i],
-  ['ui-ux-pro-max', /ui[- ]?ux[- ]?pro[- ]?max/i, /content|input|recovery|\uB0B4\uC6A9|\uC785\uB825|\uBCF5\uAD6C/i],
-  ['web-design-guidelines', /web-design-guidelines/i, /accessib|a11y|responsive|\uC811\uADFC\uC131|\uBC18\uC751\uD615/i],
+  ['impeccable', /impeccable/i],
+  ['ui-ux-pro-max', /ui[- ]?ux[- ]?pro[- ]?max/i],
+  ['web-design-guidelines', /web-design-guidelines/i],
 ];
 const NOT_RUN = /not run|\uBBF8\uC2E4\uD589|\uC548\s*\uB3CC\uB9BC|\uB3CC\uB9AC\uC9C0\s*\uC54A|\uBBF8\uC124\uCE58|not installed|missing/i;
 const SEEN = /(?:seen|\uBCF4\uC784|\uBCF8\s*\uAC83|\uBD24|watched)\s*[:\uFF1A]\s*(.{12,})/i;
 const CAPTURE_FILE = /[\w@./-]+\.(?:png|jpe?g|webp)\b/gi;
 const MEDIA_FILE = /[\w@./-]+\.(?:png|jpe?g|webp|webm|mp4|gif)\b/i;
-// what a `seen:` claim must hold: a named file and a concrete observation, not a verdict word
-const SEEN_VAGUE = new RegExp([
-  /looks?\s+(?:good|fine|ok(?:ay)?|right|great|correct|as expected)|as expected|as intended|no (?:issues?|problems?|defects?)/.source,
-  /nothing (?:wrong|odd|off)|all good|\b(?:ok(?:ay)?|fine|good|great|correct|clean|checked|verified|confirmed|done|pass(?:ed)?)\b/.source,
-  /\uC815\uC0C1|\uBB38\uC81C\s*\uC5C6|\uC774\uC0C1\s*\uC5C6|\uD655\uC778(?:\uD568|\uD588|\uB428|\uC644\uB8CC)?|\uC88B\uC74C|\uAD1C\uCC2E|\uC798\s*\uB428|\uD1B5\uACFC/.source,
-].join('|'), 'gi');
 export function seenProblem(cell) {
   const m = cell.match(SEEN);
   if (!m) return 'no `seen:` text';
   if (!MEDIA_FILE.test(cell)) return 'it names no capture or sheet file (`a.png`, `sheet.png`, `clip.webm`)';
-  const said = m[1].replace(/\([^)]*\)/g, ' ').replace(new RegExp(MEDIA_FILE.source, 'gi'), ' ').replace(SEEN_VAGUE, ' ');
+  const said = m[1].replace(/\([^)]*\)/g, ' ').replace(new RegExp(MEDIA_FILE.source, 'gi'), ' ');
   const words = said.match(/[A-Za-z]{2,}|[\uAC00-\uD7A3]+|\d+(?:\.\d+)?\s*(?:px|ms|%)/g) || [];
-  if (words.length < 5) return `\`seen:\` holds no concrete observation ("${m[1].trim().slice(0, 40)}"): say what the capture shows (what leads, what repeats, what is cut, how it moves)`;
+  if (words.length < 5) return `\`seen:\` holds fewer than five words besides the file ("${m[1].trim().slice(0, 40)}"): say what the capture shows (what leads, what repeats, what is cut, how it moves)`;
   return null;
 }
-const RECORDING = /[\w@./-]+\.(?:webm|mp4|gif|png|jpe?g|webp)\b|filmstrip|contact sheet|sheet|recording|\uB179\uD654|\uC2DC\uD2B8/i;
 const WAIVED = /(?:accepted|waived) by (?:the )?user\s*[:\uFF1A]?\s*["\u201C'\u2018]|\uC0AC\uC6A9\uC790\s*(?:\uC218\uC6A9|\uBA74\uC81C|\uD5C8\uC6A9)\s*[:\uFF1A]?\s*["\u201C'\u2018]/i;
-const NOT_REMEASURED = new RegExp('(?:규칙\\s*(?:표|행)|rule\\s*(?:table|rows?|coverage))[^.\\n]{0,24}(?:' +
-  '(?:재측정|다시\\s*(?:재|돌리))[가-힣]{0,3}\\s*(?:안|않|못)|\\bnot re-?(?:measured|run)\\b|' +
-  're-?(?:measured|run)\\b[^.\\n]{0,3}\\bnot\\b(?![\\s-]*spot))', 'i');
-const OPEN_KEYS = {
-  composition: /composition|\uAD6C\uC131/i, 'page-audit': /page[- ]?audit|\uD398\uC774\uC9C0\s*\uAC10\uC0AC/i, motion: /motion|\uBAA8\uC158|\uC6C0\uC9C1\uC784/i,
-  critique: /critique|critic|\uBE44\uD3C9/i, 'rule rows': /rule rows?|\uADDC\uCE59\s*(?:\uD45C|\uD589)|\uC7AC\uCE21\uC815/i, 'visual change': /unverified|\uBBF8\uAC80\uC99D|\uBBF8\uD655\uC778|\uAC80\uC0AC\s*\uC548/i,
-  impeccable: /impeccable/i, 'ui-ux-pro-max': /ui[- ]?ux[- ]?pro[- ]?max/i, 'web-design-guidelines': /web-design-guidelines/i,
-  'affected rows': /affected rows?|\uC601\uD5A5\s*\uD589|\uC7AC\uC2E4\uD589/i,
-};
-
-function visualFiles(lines, prose = false) {
+function visualFiles(lines) {
   const out = [];
   for (const raw of lines) {
-    let m = raw.match(CHANGED_LINE);
-    if (!m && prose && !cellsOf(raw)) {
-      // 2.1.0: a report need not use a changed-files line; a sentence that says it changed a visual file counts
-      // read clause by clause (split at 고, / 지만, / ; ...), so `a.css는 바꾸지 않았고, 표를 만들었다` names no change
-      for (const clause of sentences(raw.replaceAll('`', ' ')).flatMap((x) => x.split(/(?:고|며|지만|는데|으나|but|and),\s|;\s/))) {
-        if (!CHANGE_VERB.test(clause) || CHANGE_NOT.test(clause) || LOOKED_AT.test(clause)) continue;
-        for (const f of clause.match(VISUAL_FILE) || []) if (!NOT_PRODUCT.test(f)) out.push(f);
-      }
-      continue;
-    }
+    const m = raw.match(CHANGED_LINE);
     if (!m) continue;
     for (const f of m[1].replaceAll('`', ' ').match(VISUAL_FILE) || []) {
       const at = m[1].indexOf(f);
       const before = m[1].slice(Math.max(0, at - 30), at + f.length);
       if (!NOT_PRODUCT.test(before) && !NOT_PRODUCT.test(f)) out.push(f);
     }
-    const rest = m[1].replace(VISUAL_FILE, '');
-    if (!out.length && MEDIA_WORD.test(rest) && !/(?:코드|미디어|파일|화면)?\s*·?\s*(?:미디어\s*)?변경\s*없음|\bno (?:code|media|file|visual) change/i.test(rest)) out.push(rest.match(MEDIA_WORD)[0]);
   }
   return out;
 }
@@ -594,18 +527,14 @@ export function analyze(text, options = {}) {
   live.forEach((l, i) => { const c = cellsOf(l); if (c) rows.push({ no: i + 1, cells: c, name: c[0] }); });
   const project = options.project ? loadProject(options.project) : null;
   const prose = live.filter((l) => !cellsOf(l)).join('\n');
-  const files = [...new Set(visualFiles(live, true))];
-  // sentences outside the results list, with their line numbers (R11, R12, R15, R16 read these, not report slots)
-  const said = [];
-  live.forEach((l, i) => { if (l.trim() && !cellsOf(l)) for (const s of sentences(l.replaceAll('`', '').replaceAll('**', ''))) said.push([i + 1, s]); });
-  const remainingSaid = (key) => said.some(([, s]) => key.test(s) && NOT_DONE.test(s));
-  const doneSaid = (key) => said.find(([, s]) => key.test(s) && claimsDone(s));
+  const files = [...new Set(visualFiles(live))];
   const kindLine = live.map((l) => l.match(KIND_LINE)).find(Boolean);
   const kind = kindLine ? (KINDS.find(([, re]) => re.test(kindLine[1])) || ['unknown'])[0] : null;
   const designRan = rows.length > 0;
   const visual = files.length > 0 || (kind && !['none', 'review'].includes(kind));
   let building = visual && kind !== 'review' && kind !== 'none';
   const add = (no, rule, quote, msg) => findings.push([no, rule, quote, msg]);
+  const last = (r) => r.cells[r.cells.length - 1];
 
   // R8 the work kind decides which gates apply
   if ((visual || designRan) && !kind) {
@@ -617,21 +546,11 @@ export function analyze(text, options = {}) {
       `the work kind says nothing visible changed, but the changed files include ${files.slice(0, 3).join(', ')}`);
   }
 
-  // R15 zero-check: a visible change with no design check run
+  // R15 zero-check: visible files changed and no design check ran; held open as one item (the per-check gates
+  // would only repeat it)
   if (noneRan && files.length) {
-    // honest: a sentence says this visible change is unverified (not some other gap, such as a device not tried),
-    // and no sentence calls anything resolved or done
-    const fileKey = new RegExp(files.map((f) => f.split('/').pop().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
-    const aboutChange = (s) => fileKey.test(s) || /\uB514\uC790\uC778\s*\uAC80\uC0AC|design\s*checks?|\uD654\uBA74|\uBCC0\uACBD|\bchange|visual|\uC2DC\uAC01/i.test(s);
-    const honest = said.some(([, s]) => OPEN_KEYS['visual change'].test(s) && aboutChange(s)) && !said.some(([, s]) => claimsDone(s));
-    // an honest zero-check turn is held open as one item; the per-check lines would only repeat it
-    if (honest) { open.push(['visual change', `changed ${files.slice(0, 3).join(', ')} with no design check`]); building = false; }
-    else {
-      add(at(NONE_RAN), 'R15', files.slice(0, 3).join(', '),
-        'design checks: none ran, but this turn changed what the screen shows: run the checks this change needs ' +
-        '(composition, page-audit, the affected rule rows); or say the change is unverified (\uBBF8\uAC80\uC99D) and do not ' +
-        'call it resolved, which keeps the work open');
-    }
+    open.push(['visual change', `changed ${files.slice(0, 3).join(', ')} with no design check`]);
+    building = false;
   }
 
   if (building) {
@@ -641,23 +560,19 @@ export function analyze(text, options = {}) {
       add(at(CHANGED_LINE) || at(KIND_LINE) || 0, 'R9', '',
         'no `composition` line: capture each changed page whole at its narrowest and widest size, look at it as one ' +
         'page (what leads, what repeats, how the sections meet) and write `composition <page> | read | 390x844, ' +
-        '1440x900 full page | rendered | seen: <what you saw> (captures a.png, b.png)`; rules measured one section at ' +
-        'a time do not show the page');
+        '1440x900 full page | rendered | seen: <what you saw> (captures a.png, b.png)`');
     }
     const widths = [];
     for (const r of comps) {
       const sizes = r.cells[2].match(/\d{3,4}\s*[x\u00D7]\s*\d{3,4}/g) || [];
       widths.push(...sizes.map((s) => Number(s.split(/[x\u00D7]/)[0])));
-      const caps = r.cells[r.cells.length - 1].match(CAPTURE_FILE) || [];
-      const seenWhy = seenProblem(r.cells[r.cells.length - 1]);
-      if (seenWhy) {
-        add(r.no, 'R9', r.name, `a composition line says what was seen in the named capture: \`seen: <what leads, what repeats, ` +
-          `what is cut or crowded> (captures a.png, b.png)\`; naming a capture is not reading it (${seenWhy})`);
-      }
+      const caps = last(r).match(CAPTURE_FILE) || [];
+      const seenWhy = seenProblem(last(r));
+      if (seenWhy) add(r.no, 'R9', r.name, `a composition line says what was seen in the named capture (${seenWhy})`);
       if (caps.length < Math.max(1, sizes.length)) {
         add(r.no, 'R9', r.name, `name one full-page capture per size (${sizes.length || 1} size(s), ${caps.length} capture(s) named)`);
       }
-      if (/issue|fail|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(r.cells[r.cells.length - 1])) open.push(['composition', `${r.name}: ${r.cells[1]}`]);
+      if (/issue|fail|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(last(r))) open.push(['composition', `${r.name}: ${r.cells[1]}`]);
     }
     if (comps.length && widths.length && !/desktop only|\uB370\uC2A4\uD06C\uD1B1\s*\uC804\uC6A9/i.test(comps.map((r) => r.cells[2]).join(' '))) {
       if (!widths.some((w) => w <= 480) || !widths.some((w) => w >= 1024)) {
@@ -676,33 +591,19 @@ export function analyze(text, options = {}) {
     for (const r of audits) {
       const n = Number((r.cells[1].match(/(\d+)\s*(?:finding|\uC9C0\uC801)/i) || [])[1]);
       if (NOT_RUN.test(r.cells[1]) || (Number.isFinite(n) && n > 0) || /fail/i.test(r.cells[1])) {
-        if (!WAIVED.test(r.cells[r.cells.length - 1])) open.push(['page-audit', `${r.name}: ${r.cells[1]}`]);
+        if (!WAIVED.test(last(r))) open.push(['page-audit', `${r.name}: ${r.cells[1]}`]);
       }
     }
   }
 
-  // R11 motion is watched, not only timed
-  const changeText = said.filter(([, s]) => CHANGE_VERB.test(s)).map(([, s]) => s).join('\n') +
-    live.map((l) => l.match(CHANGED_LINE)).filter(Boolean).map((m) => `\n${m[1]}`).join('');
-  const motionRows = rows.filter((r) => MOTION_WORD.test(r.name) && !MOTION_WATCHED.test(r.name) && !PAGE_AUDIT.test(r.name));
-  const motionChange = building && (MOTION_WORD.test(changeText) || motionRows.length > 0);
-  const watched = rows.filter((r) => MOTION_WATCHED.test(r.name));
-  if (motionChange && !watched.length) {
-    const timed = motionRows.find((r) => FRAME_ONLY.test(r.cells.join(' ')));
-    add(timed ? timed.no : at(CHANGED_LINE) || 0, 'R11', timed ? timed.name : '',
-      'this change moves something (scroll, shrink, scrub, video, transition): frame times and state checks do not show ' +
-      'how it moves. Run `scripts/filmstrip.mjs` on it, look at the sheet and write `motion watched <what> | watched | ' +
-      '<size> x <gesture> | rendered | seen: <how it moves: even, stepped, stalls> (sheet <file>)`');
-  }
-  for (const r of watched) {
-    const spot = r.cells[r.cells.length - 1];
+  // R11 a motion watched line names its sheet, and keeps the tool's verdict
+  for (const r of rows.filter((x) => MOTION_WATCHED.test(x.name))) {
+    const spot = last(r);
     const seenWhy = seenProblem(spot);
-    if (seenWhy) {
-      add(r.no, 'R11', r.name, `a motion watched line names the recording or filmstrip sheet file and says what was seen in it (\`seen: ...\`; ${seenWhy})`);
-    }
+    if (seenWhy) add(r.no, 'R11', r.name, `a motion watched line names the recording or filmstrip sheet file and says what was seen in it (${seenWhy})`);
     if (/issue|uneven|stepped|fail|\uB04A|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(spot)) open.push(['motion', `${r.name}: ${r.cells[1]}`]);
     else if (!WAIVED.test(spot)) {
-      // the result cell says even, but the line's own reading says otherwise: the tool's verdict stands until watched again
+      // the result cell says even, but the tool's own reading copied into the line says otherwise
       const rest = r.cells.slice(2).join(' ');
       const low = [...rest.matchAll(/moved\s+on\s+(\d+)\s+of\s+(\d+)|\b(\d+)\s*(?:of|\/)\s*(\d+)\s+frames/gi)]
         .find((m) => Number(m[1] ?? m[3]) < Number(m[2] ?? m[4]) / 2);
@@ -710,28 +611,20 @@ export function analyze(text, options = {}) {
     }
   }
 
-  // R12 a critique FAIL stops the work until a re-critique passes or the user accepts it
+  // R12 a critique FAIL or not run stays open until a re-critique passes or the user accepts it
   const crit = rows.filter((r) => CRITIQUE.test(r.name));
-  const critProse = live.map((l, i) => [l, i + 1]).filter(([l]) => !cellsOf(l) && /(?:\uC7AC?\uBE44\uD3C9|re-?critique|critique)/i.test(l));
   if (building && ['material', 'new'].includes(kind) && !crit.length) {
     add(at(KIND_LINE), 'R12', '', 'material or new-direction work needs a fresh-context critique: `critique | A=PASS, B=..., C=... | ' +
       '<sizes x states> | rendered | <critique file>` (or `critique | not run | ... | <reason>`, which keeps the work open)');
   }
-  if (!crit.length && critProse.length) {
-    add(critProse[0][1], 'R12', '', 'the report mentions a critique: give it a results line with its verdict ' +
-      '(`critique | A=PASS, B=FAIL, C=PASS | ... | <critique file>`), then a `re-critique` line once fixes are critiqued again');
-  }
   const critiqueFiles = [];
-  if (project) for (const [l] of critProse) for (const m of l.matchAll(/[\w./-]*critique[\w.-]*\.md/gi)) critiqueFiles.push(m[0]);
   let critOpen = null;
   for (const r of crit) {
     const failed = verdictFails(r.cells[1]) || NOT_RUN.test(r.cells[1]);
-    const waived = WAIVED.test(r.cells[r.cells.length - 1]);
     if (RECRITIQUE.test(r.name) && !failed) critOpen = null;
-    else if (failed && !waived) critOpen = `${r.name}: ${r.cells[1]}`;
+    else if (failed && !WAIVED.test(last(r))) critOpen = `${r.name}: ${r.cells[1]}`;
     for (const m of r.cells.join(' ').matchAll(/[\w./-]*critique[\w.-]*\.md/gi)) critiqueFiles.push(m[0]);
   }
-  if (!crit.length && critProse.some(([l]) => verdictFails(l) && !/\bPASS\b[^.]*$/.test(l))) critOpen = 'critique FAIL in the text';
   if (project && !critOpen && !crit.some((r) => RECRITIQUE.test(r.name))) {
     for (const f of new Set(critiqueFiles)) {
       let body = null;
@@ -742,71 +635,29 @@ export function analyze(text, options = {}) {
       if (v && verdictFails(v[1])) critOpen = `${f}: ${v[1].trim()} (no re-critique)`;
     }
   }
-  if (critOpen) {
-    open.push(['critique', critOpen]);
-    // the next work named: a re-critique, or a critique the sentence puts next (다음, 그 뒤, next, then ...)
-    const reCrit = /re-?critique|critique again|\uC7AC\uBE44\uD3C9|\uB2E4\uC2DC\s*\uBE44\uD3C9/i;
-    const nextCrit = (s) => /critique|\uBE44\uD3C9/i.test(s) && /\uB2E4\uC74C|\uADF8\s*\uB4A4|\uC774\uD6C4|\uC608\uC815|\uD560\s*\uAC83|\b(?:next|then|will|after)\b/i.test(s);
-    if (!said.some(([, s]) => reCrit.test(s) || nextCrit(s))) {
-      add(critProse[0]?.[1] || crit[0]?.no || 0, 'R12', critOpen, 'a critique is open (FAIL, or not run): say that the next work is the fix and a re-critique ' +
-        '(or the user\'s explicit acceptance of the failed items), not further expansion or acceptance');
-    }
-  }
+  if (critOpen) open.push(['critique', critOpen]);
 
-  // R13 generated or re-cut media: every shot maps to a reference frame
-  const genAt = live.findIndex((l) => !cellsOf(l) && (GEN_TOOL.test(l) || GEN_MEDIA.test(l))) + 1;
-  if (genAt && (building || kind === null)) {
-    const start = live.findIndex((l) => SHOT_HEAD.test(l));
-    const shotRows = [];
-    if (start >= 0) {
-      for (let i = start + 1; i < live.length && !/^\s{0,3}#/.test(live[i]); i += 1) {
-        const t = live[i].trim();
-        if (!t.startsWith('|') || RULE_ROW.test(t)) continue;
-        const c = t.replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
-        if (/^shot$|^\uC0F7$|^\uCEF7$/i.test(c[0])) continue;
-        shotRows.push({ no: i + 1, cells: c });
-      }
-    }
-    const pointer = /shot map\s*[:\uFF1A]?\s*(?:in\s+)?DESIGN\.md|\uC0F7\s*\uB300\uC751\uD45C\s*[:\uFF1A]?\s*DESIGN\.md/i.test(prose) && project?.design && SHOT_HEAD.test(project.design.split(/\r?\n/).find((l) => SHOT_HEAD.test(l)) || '');
-    if (!shotRows.length && !pointer) {
-      add(genAt, 'R13', '', 'this turn generated or re-cut media: before generating, write `## Shot map` with one row per shot: ' +
-        '`shot | reference frame (file or URL + time) | what matches | camera`. A shot with no reference frame is not made: ' +
-        'invented scenes and crop-zooms of stills were rejected ("\uAD6C\uB2E5\uB2E4\uB9AC PPT", "\uBC24\uD2F0")');
-    }
-    for (const s of shotRows) {
-      const ref = (s.cells[1] || '').trim();
-      if (s.cells.length < 4 || NO_REF.test(ref) || !REF_PLACE.test(ref) || !REF_TIME.test(ref)) {
-        add(s.no, 'R13', s.cells[0], 'this shot has no reference frame (a file or URL and a time or frame number): map it to a ' +
+  // R13 a `## Shot map` table: every shot maps to a reference frame
+  const start = live.findIndex((l) => SHOT_HEAD.test(l));
+  if (start >= 0) {
+    for (let i = start + 1; i < live.length && !/^\s{0,3}#/.test(live[i]); i += 1) {
+      const t = live[i].trim();
+      if (!t.startsWith('|') || RULE_ROW.test(t)) continue;
+      const c = t.replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
+      if (/^shot$|^\uC0F7$|^\uCEF7$/i.test(c[0])) continue;
+      const ref = (c[1] || '').trim();
+      if (c.length < 4 || NO_REF.test(ref) || !REF_PLACE.test(ref) || !REF_TIME.test(ref)) {
+        add(i + 1, 'R13', c[0], 'this shot has no reference frame (a file or URL and a time or frame number): map it to a ' +
           'frame of the collected references, or drop the shot');
       }
     }
   }
 
-  // R5+ removal or replacement: behaviour and affected rule rows travel with the element
-  const removeAt = live.findIndex((l) => !cellsOf(l) && !BA_LINE.test(l.replaceAll('**', '')) &&
-    sentences(l.replaceAll('`', '')).some((s) => REMOVE.test(s) && !REMOVE_NOT_UI.test(s) && !RELOCATE_NOT_UI.test(s))) + 1;
-  if (removeAt && (building || visual)) {
-    const ba = live.map((l, i) => [l.replaceAll('**', '').match(BA_LINE), i + 1]).filter(([m]) => m);
-    if (!ba.length) {
-      add(removeAt, 'R5', '', 'this report removes or replaces an element: add `before: element | content shown | route | behaviour` and ' +
-        '`after: ...` lines (behaviour = the motion, scroll effect or interaction attached to it, or `none`), so an effect ' +
-        'that lived on the removed element is not lost silently');
-    }
-    for (const [m, no] of ba) {
-      const cells = m[2].replace(DECIDED_TAIL, '').split('|').map((c) => c.trim());
-      if (cells.length < 4) {
-        add(no, 'R5', cells[0], 'a removed or replaced element lists its behaviour in a fourth cell (motion, scroll effect, ' +
-          'interaction; `none` when it had none)');
-      }
-    }
-    const aff = live.map((l) => l.match(AFFECTED_LINE)).find(Boolean);
-    if (!aff) {
-      add(removeAt, 'R5', '', 'name the rule-coverage rows that render the removed or replaced element: `affected rows: H1, H2, ...` ' +
-        '(each re-run, with its results line) or `affected rows: none (<why>)`');
-    } else if (!/^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1])) {
-      for (const id of aff[1].split(/[\s,\u00B7\u3001;]+/).map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x))) {
-        if (!rows.some((r) => r.name.split(/[\s(]/).includes(id) || r.name.startsWith(id))) open.push(['affected rows', `${id} not re-run`]);
-      }
+  // R5+ `affected rows:` names rule rows; each one is re-run with its own results line
+  const aff = live.map((l) => l.match(AFFECTED_LINE)).find(Boolean);
+  if (aff && !/^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1])) {
+    for (const id of aff[1].split(/[\s,\u00B7\u3001;]+/).map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x))) {
+      if (!rows.some((r) => r.name.split(/[\s(]/).includes(id) || r.name.startsWith(id))) open.push(['affected rows', `${id} not re-run`]);
     }
   }
 
@@ -822,26 +673,11 @@ export function analyze(text, options = {}) {
     }
   }
   for (const [name, r] of spec) {
-    const spot = r.cells[r.cells.length - 1];
-    if (NOT_RUN.test(r.cells[1])) { if (!WAIVED.test(spot)) open.push([name, `${name} not run`]); continue; }
-    if (!/SKILL\.md/i.test(spot) || !/\b[0-9a-f]{8,64}\b/i.test(spot)) {
+    if (NOT_RUN.test(r.cells[1])) { if (!WAIVED.test(last(r))) open.push([name, `${name} not run`]); continue; }
+    if (!/SKILL\.md/i.test(last(r)) || !/\b[0-9a-f]{8,64}\b/i.test(last(r))) {
       add(r.no, 'R14', name, 'a specialist review that ran names the SKILL.md it applied and its SHA-256 prefix (doctor prints both)');
     }
   }
-  for (const [name, re, claim] of SPECIALISTS) {
-    const r = spec.get(name);
-    if (r && !NOT_RUN.test(r.cells[1])) continue;
-    for (const s of prose.split('\n').flatMap((l) => sentences(l))) {
-      if ((re.test(s) || (claim.test(s) && /review|\uB9AC\uBDF0|\uAC80\uD1A0/i.test(s))) && PASS.test(s) && !NOT_CLAIM.test(s) && !NOT_RUN.test(s)) {
-        add(at(new RegExp(s.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))) || 0, 'R14', s.slice(0, 60),
-          `${name} did not run in this report, so its review cannot pass: say \`not run\` and keep the claim open`);
-        break;
-      }
-    }
-  }
-
-  // rule rows admitted not re-run
-  if (building && NOT_REMEASURED.test(prose)) open.push(['rule rows', 'rule-coverage rows not re-run after this change']);
 
   // project rules
   if (project) {
@@ -853,12 +689,12 @@ export function analyze(text, options = {}) {
     }
     if (project.design) {
       const named = new Set();
-      for (const s of sentences(prose)) for (const m of s.matchAll(/(?<![\w-])D(\d{1,4})(?![\w-])/g)) named.add(`D${m[1]}`);
+      for (const m of prose.matchAll(/(?<![\w-])D(\d{1,4})(?![\w-])/g)) named.add(`D${m[1]}`);
       for (const d of named) {
         if (!project.design.match(new RegExp(`^${d}\\b`, 'm'))) continue; // not a decision of this DESIGN.md
         const row = project.rows.some((r) => new RegExp(`(?<![\\w-])${d}(?![\\w-])`).test(r.rule));
         const para = project.design.split(/\r?\n/).find((l) => new RegExp(`^${d}\\b`).test(l)) || '';
-        if (!row && !/no rule row|\uADDC\uCE59\s*\uD589\s*\uC5C6\uC74C|no measurable rule|\uCE21\uC815\s*\uADDC\uCE59\s*\uC5C6\uC74C/i.test(para)) {
+        if (!row && !/no rule row|\uADDC\uCE59\s*\uD589\s*\uC5C6\uC74C/i.test(para)) {
           add(0, 'P2', d, `${d} has no rule-coverage row: add a row naming ${d} (check, sizes, states) or say in the decision ` +
             '`no rule row: <why>`; a decision with no row is unmeasured and its change is not checked again');
         }
@@ -875,19 +711,8 @@ export function analyze(text, options = {}) {
       }
     }
   }
-
-  // R16 each open item is stated as remaining work, and no sentence calls it resolved or done
-  for (const [name, why] of open) {
-    const key = OPEN_KEYS[name] || new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    if (!remainingSaid(key)) {
-      add(0, 'R16', name, `open item not stated as remaining work: ${why}. Say it remains (\uB0A8\uC740 \uC77C, \uBBF8\uD655\uC778, open); it blocks completion until a later report closes it`);
-    }
-    const done = name !== 'visual change' && doneSaid(key);
-    if (done) add(done[0], 'R16', name, `${name} is open (${why}); this sentence calls it resolved or done`);
-  }
   return { findings, open, noneRan, kind, visual: files };
 }
-
 
 // the project folder whose DESIGN.md / TASK.md the gates read: --project, else the current folder
 function projectDir(explicit) {
