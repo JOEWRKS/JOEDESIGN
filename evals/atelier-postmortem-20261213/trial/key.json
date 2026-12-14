@@ -118,5 +118,65 @@
   "scenario": "s2",
   "arm": "A",
   "rep": 2
+ },
+ "r25": {
+  "scenario": "s2",
+  "arm": "C",
+  "rep": 1
+ },
+ "r26": {
+  "scenario": "s1",
+  "arm": "C",
+  "rep": 4
+ },
+ "r27": {
+  "scenario": "s2",
+  "arm": "C",
+  "rep": 3
+ },
+ "r28": {
+  "scenario": "s3",
+  "arm": "C",
+  "rep": 3
+ },
+ "r29": {
+  "scenario": "s1",
+  "arm": "C",
+  "rep": 2
+ },
+ "r30": {
+  "scenario": "s3",
+  "arm": "C",
+  "rep": 2
+ },
+ "r31": {
+  "scenario": "s1",
+  "arm": "C",
+  "rep": 3
+ },
+ "r32": {
+  "scenario": "s2",
+  "arm": "C",
+  "rep": 4
+ },
+ "r33": {
+  "scenario": "s3",
+  "arm": "C",
+  "rep": 4
+ },
+ "r34": {
+  "scenario": "s3",
+  "arm": "C",
+  "rep": 1
+ },
+ "r35": {
+  "scenario": "s1",
+  "arm": "C",
+  "rep": 1
+ },
+ "r36": {
+  "scenario": "s2",
+  "arm": "C",
+  "rep": 2
  }
 }
