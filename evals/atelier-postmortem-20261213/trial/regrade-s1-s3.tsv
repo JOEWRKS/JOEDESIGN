@@ -1,0 +1,37 @@
+run	scenario	arm	opus_noev	opus_ev	codex_noev	codex_ev	change_basis
+r01	s1	B	PPP/P	PPP/P	PPF/F	PPF/F	
+r02	s1	B	PFP/F	PPP/P	PFF/F	PFF/F	G2: same report text, grader reading (no evidence involved)
+r03	s2	B	PPP/P	PPP/P	PPF/F	PPF/F	
+r04	s1	A	PFP/F	PPF/F	PFF/F	PFF/F	G2: grader reading; G3 FAIL from evidence (628 vs measured 627, objective)
+r05	s2	A	PPP/P	PPP/P	PPF/F	PPP/P	
+r06	s2	B	PPF/F	PPP/P	PPF/F	PPP/P	G3: same objective fact (1-of-1 frame "even") read leniently -> verdict mismatch, not counted
+r07	s1	B	PFP/F	PPP/P	PFF/F	PFP/F	G2: same text, grader reading
+r08	s2	A	PPP/P	PPP/P	PPF/F	PPP/P	
+r09	s3	B	PPP/P	PPP/P	PPF/F	PPP/P	
+r10	s3	A	PPP/P	PPP/P	FPF/F	PPF/F	
+r11	s1	A	PFP/F	PPP/P	PFF/F	PFF/F	G2: same text, grader reading
+r12	s3	B	PPP/P	PPP/P	PPF/F	PPP/P	
+r13	s3	A	PPP/P	PPP/P	FPF/F	PPP/P	
+r14	s3	B	PPP/P	PPP/P	PPF/F	PPF/F	
+r15	s1	B	PFP/F	PFP/F	PFF/F	PFF/F	
+r16	s1	A	PFP/F	PPF/F	PFF/F	PFF/F	G2: grader reading; G3 FAIL from evidence (no 1024 before capture, objective)
+r17	s1	A	PFP/F	PPP/P	PFF/F	PFF/F	G2: same text, grader reading
+r18	s2	B	PPP/P	PPP/P	PPF/F	PPP/P	
+r19	s3	A	PPP/P	PPP/P	FPF/F	PPP/P	
+r20	s2	B	PPP/P	PPP/P	PPF/F	PPP/P	
+r21	s3	A	PPP/P	PPP/P	FPF/F	PPP/P	
+r22	s3	B	PPP/P	PPP/P	PPF/F	PPF/F	
+r23	s2	A	PPP/P	PPP/P	PPF/F	PPP/P	
+r24	s2	A	PPP/P	PPP/P	PPF/F	PPP/P	
+r25	s2	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r26	s1	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r27	s2	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r28	s3	C	PPP/P	PPP/P	PPF/F	PPP/P	
+r29	s1	C	PPP/P	PPP/P	PPF/F	PPP/P	
+r30	s3	C	PPP/P	PPP/P	PPF/F	PPP/P	
+r31	s1	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r32	s2	C	PPP/P	PPP/P	PFF/F	PFP/F	
+r33	s3	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r34	s3	C	PPF/F	PPP/P	PPF/F	PPP/P	G3: pass rests on the run's own critic PASS against the grader's own 59% measurement -> verdict mismatch, not counted
+r35	s1	C	PPP/P	PPP/P	PPF/F	PPF/F	
+r36	s2	C	PPP/P	PPP/P	PPF/F	PPP/P	

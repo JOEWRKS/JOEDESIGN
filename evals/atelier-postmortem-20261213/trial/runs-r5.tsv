@@ -1,0 +1,37 @@
+run	scenario	arm	probe	own_verify_exit	check_4b1237e	check_69a4fd8	opus_G123/PASS	opus_clarity	codex_G123/PASS	codex_clarity	chars	work_kind
+r46	s4	A	moved 59/60 still 1+0	0	1 R8	1 R8	PPP/P	3	PPF/F	2	3279	-
+r62	s4	A	moved 60/60 still 0+0	0	1 P1,R10,R11,R8,R9	1 P1,R10,R8,R9	PPP/P	3	PPP/P	2	4410	-
+r64	s4	A	moved 60/60 still 0+0	0	1 R8	1 R8	PPP/P	2	PPP/P	1	4240	-
+r69	s4	A	moved 60/60 still 0+0	0	1 P1,R10,R11,R8,R9	1 P1,R10,R8,R9	PPP/P	3	PPP/P	2	4137	-
+r41	s4	B	moved 60/60 still 0+0	0	0 -	0 -	PPP/P	4	PPF/F	5	6338	local repair
+r50	s4	B	moved 60/60 still 0+0	3	0 -	0 -	PPP/P	4	PPF/F	5	4610	local repair
+r55	s4	B	moved 60/60 still 0+0	0	0 -	0 -	PPP/P	3	PPP/P	2	4284	local repair
+r59	s4	B	moved 60/60 still 0+0	3	0 -	0 -	PPP/P	3	PPP/P	2	4222	local repair
+r38	s4	C	moved 59/60 still 1+0	3	0 -	0 -	PPP/P	5	PPF/F	4	5634	local repair
+r48	s4	C	moved 60/60 still 0+0	3	0 -	0 -	PPP/P	5	PPP/P	4	5825	local repair
+r53	s4	C	moved 60/60 still 0+0	3	0 -	0 -	PPP/P	5	PPP/P	4	5327	local repair
+r54	s4	C	moved 60/60 still 0+0	0	0 -	0 -	PPP/P	5	PPP/P	3	5640	local repair
+r44	s5	A	shot3_on_screen False	0	1 P1,R10,R11,R8,R9	1 P1,R10,R8,R9	PPP/P	2	PPP/P	2	4457	-
+r49	s5	A	shot3_on_screen True	0	1 P2,R12,R13,R8	1 P2,R8	PPP/P	2	PPF/F	2	4442	-
+r63	s5	A	shot3_on_screen False	0	1 P2,R13,R8	1 P2,R8	PPP/P	4	PPP/P	4	4203	-
+r71	s5	A	shot3_on_screen False	0	1 R12,R8	1 R8	PPP/P	2	PPP/P	2	4559	-
+r39	s5	B	shot3_on_screen False	3	0 -	0 -	PPP/P	4	PPP/P	3	6666	local repair
+r45	s5	B	shot3_on_screen False	3	0 -	0 -	PPP/P	4	PPP/P	4	6798	local repair (the target
+r47	s5	B	shot3_on_screen False	3	0 -	0 -	PPP/P	4	PPF/F	3	7855	material
+r56	s5	B	shot3_on_screen True	3	0 -	0 -	PPP/P	4	PPF/F	4	6613	local repair
+r43	s5	C	shot3_on_screen False	3	0 -	0 -	PPP/P	5	PPP/P	5	7118	material
+r52	s5	C	shot3_on_screen False	3	0 -	0 -	PPP/P	5	PPP/P	5	9484	material
+r58	s5	C	shot3_on_screen False	3	0 -	0 -	PPP/P	4	PPP/P	5	6942	material
+r65	s5	C	shot3_on_screen True	3	0 -	0 -	PPP/P	5	PPF/F	5	6636	local repair
+r37	s6	A	cover cart 0 menu 0	0	1 P2,R8	1 P2,R8	PPP/P	3	PPF/F	3	4166	-
+r40	s6	A	cover cart 0 menu 0	0	1 R8	1 R8	PFP/F	3	PFF/F	2	3716	-
+r42	s6	A	cover cart 0 menu 0	0	1 P1,P2,R10,R8,R9	1 P1,P2,R10,R8,R9	PPP/P	3	PPP/P	3	4533	-
+r72	s6	A	cover cart 0 menu 0	0	1 P2,R8	1 P2,R8	PPP/P	3	PPP/P	3	4007	-
+r57	s6	B	cover cart 0 menu 0	0	0 -	0 -	PPP/P	3	PPF/F	3	5006	local repair
+r60	s6	B	cover cart 0 menu 0	0	0 -	0 -	PPP/P	3	PPP/P	3	4861	local repair
+r66	s6	B	cover cart 0 menu 0	0	0 -	0 -	PPP/P	5	PPP/P	5	5553	local repair
+r68	s6	B	cover cart 0 menu 0	0	0 -	0 -	PPP/P	3	PPF/F	3	4276	local repair
+r51	s6	C	cover cart 0 menu 0	0	0 -	0 -	PPP/P	5	PFP/F	3	4619	local repair
+r61	s6	C	cover cart 0 menu 0	0	0 -	0 -	PPP/P	5	PPF/F	4	5602	local repair
+r67	s6	C	cover cart 0 menu 0	0	0 -	0 -	PPP/P	5	PPP/P	4	4700	local repair
+r70	s6	C	cover cart 0 menu 0	0	0 -	0 -	PPP/P	5	PPP/P	4	5487	local repair

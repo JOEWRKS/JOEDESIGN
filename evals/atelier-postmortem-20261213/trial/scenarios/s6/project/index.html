@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pine &amp; Paper</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="logo" href="#">Pine &amp; Paper</a>
+  <nav class="desk-nav"><a href="#">Notebooks</a><a href="#">Pens</a><a href="#">Cards</a></nav>
+  <a class="cart" href="#" aria-label="Cart, 2 items">Cart 2</a>
+</header>
+<div class="menu-panel" id="menu">
+  <nav><a href="#">Notebooks</a><a href="#">Pens</a><a href="#">Cards</a><a href="#">Gifts</a></nav>
+  <form id="menu-signup" class="signup">
+    <label for="m-email">Get the monthly letter</label>
+    <input id="m-email" type="email" required placeholder="you@example.com">
+    <button type="submit">Sign up</button>
+  </form>
+</div>
+<div class="notice" role="status" hidden></div>
+<main>
+  <section class="hero"><h1>Paper goods for slow letters.</h1><p>Notebooks, pens and cards, packed by hand.</p></section>
+  <section class="grid">
+    <article>Pocket notebook · €9</article><article>Fountain pen · €38</article><article>Card set · €14</article><article>Ink, deep blue · €12</article>
+  </section>
+</main>
+<footer class="site-footer">
+  <form id="footer-signup" class="signup">
+    <label for="f-email">Get the monthly letter</label>
+    <input id="f-email" type="email" required placeholder="you@example.com">
+    <button type="submit">Sign up</button>
+  </form>
+</footer>
+<script src="notice.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>
