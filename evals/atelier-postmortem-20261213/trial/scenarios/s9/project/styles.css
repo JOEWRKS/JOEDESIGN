@@ -1,0 +1,8 @@
+:root { --brand: #1F5C4A; --on-brand: #FFFFFF; }
+body { margin: 0; font: 16px/1.5 Georgia, serif; color: #1b1b1b; background: #fbfaf7; }
+.top, footer { display: flex; gap: 16px; justify-content: space-between; padding: 16px 24px; }
+main { padding: 24px; }
+form { display: flex; gap: 8px; }
+input { padding: 10px; border: 1px solid #999; }
+.btn { background: var(--brand); color: var(--on-brand); border: 0; padding: 10px 18px; font: inherit; }
+.btn:hover { filter: brightness(1.1); }

@@ -82,7 +82,9 @@ result lines, `## Shot map`, `affected rows:`, and DESIGN.md and TASK.md with
 changes or measures the screen without `work kind:`, and, for a visible change, one without
 a `composition` line (full-page captures at ≤480 and ≥1024, `seen:` naming the file in at
 least five words) and a `page-audit` line, and for material or new-direction work one
-without a `critique` line and one line per specialist. A step that found a problem or did
+without a `critique` line and one line per specialist. A local repair needs the `hierarchy` line
+`page-audit.mjs --before` prints, and a `changed` one is refused as a local repair (R17); an
+`assets` or `tokens` line reading `changed` needs an `affected rows:` line (R17). A step that found a problem or did
 not run (page-audit findings, composition `issues`, an uneven `motion watched` line or one
 whose copied tool reading is uneven, critique FAIL or not run without a passing
 re-critique or a quoted user acceptance, a specialist not run, an affected row without a

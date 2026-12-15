@@ -3,7 +3,7 @@
 // launch as capture-cdp.mjs; Node 22+, installed Chrome or Edge, nothing to install).
 //
 //   node page-audit.mjs --url http://localhost:5173/ --sizes 1440x900,390x844,360x640 --out <dir>
-//        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH]
+//        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH] [--before <dir>/home-audit.json]
 //
 // What it reads, at every size (2.1.0 postmortem gates; each check is a defect class that measured
 // rule rows had passed):
@@ -17,6 +17,10 @@
 //            function offered there that is not a link (search; named header buttons such as a cart),
 //            is reachable at every other size: visible and hit-testable, or inside a menu that a
 //            visible toggle opens
+//   type, assets, tokens   the three largest text sizes, the image/font/video files the page loads,
+//            and the :root custom properties with the rules that use them; with --before (an audit of the
+//            page before the change) the script compares them and prints `hierarchy`, `assets` and `tokens`
+//            lines: what changed in the screen's hierarchy, which files load, which shared tokens moved
 // Scrollable containers (overflow auto/scroll) are not clip edges: a rail's peeking card is a design.
 // Output: <out>/<name>-audit.json and one suggested results line. Exit 0 no findings, 1 findings,
 // 2 usage or browser error. It reports what it read; whether a finding is a defect is the reader's call,
@@ -178,6 +182,84 @@ async function reachAt(page, dests) {
   return { unreachable: missing, via, toggles: toggles.map((t) => t.name) };
 }
 
+// the three largest visible text sizes (own text only; 1-2px screen-reader boxes skipped)
+export const TYPE_JS = `(() => {
+  const by = new Map();
+  for (const e of document.body.querySelectorAll('*')) {
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\\s+/g, ' ').trim();
+    if (!own || e.closest('script,style,noscript,[hidden],[aria-hidden="true"]')) continue;
+    const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+    const px = Math.round(parseFloat(s.fontSize));
+    const g = by.get(px) || { px, count: 0, sample: own.slice(0, 32), weight: s.fontWeight };
+    g.count += 1; by.set(px, g);
+  }
+  return [...by.values()].sort((a, b) => b.px - a.px).slice(0, 3);
+})()`;
+
+// image, font and video files the page loaded, and the images it draws now
+export const ASSETS_JS = `(() => {
+  const files = new Map();
+  for (const e of performance.getEntriesByType('resource')) {
+    if (!/\\.(png|jpe?g|webp|avif|gif|svg|woff2?|ttf|otf|mp4|webm)(\\?|$)/i.test(e.name)) continue;
+    files.set(new URL(e.name).pathname, e.encodedBodySize || e.transferSize || 0);
+  }
+  for (const i of document.images) if (i.currentSrc) { const p = new URL(i.currentSrc).pathname; if (!files.has(p)) files.set(p, 0); }
+  return [...files].map(([file, bytes]) => ({ file, bytes }));
+})()`;
+
+// :root custom properties, their value at this size, and the rules (with element counts) that use them
+export const TOKENS_JS = `(() => {
+  const names = new Set(), users = {};
+  const walk = (rules) => { for (const r of rules) {
+    if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+    if (!r.style || !r.selectorText) continue;
+    if (/(^|,)\\s*(:root|html)\\s*(,|$)/.test(r.selectorText)) for (const p of r.style) if (p.startsWith('--')) names.add(p);
+    for (const m of r.style.cssText.matchAll(/var\\(\\s*(--[\\w-]+)/g)) {
+      let n = 0; try { n = document.querySelectorAll(r.selectorText).length; } catch { /* odd selector */ }
+      if (n) (users[m[1]] ||= {})[r.selectorText.slice(0, 40)] = n;
+    } } };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch { /* cross-origin */ } }
+  const cs = getComputedStyle(document.documentElement), out = {};
+  for (const n of names) out[n] = { value: cs.getPropertyValue(n).trim(), users: users[n] || {} };
+  return out;
+})()`;
+
+const kb = (b) => (b ? `${Math.round(b / 1024)}KB` : '?KB');
+const sig = (secs) => (secs || []).map((x) => `${x.side}/${x.columns}`).join(' ');
+
+// compare an audit of the page before the change with one after: hierarchy, loaded files, shared tokens
+export function compareAudits(before, after) {
+  const out = { hierarchy: [], assets: [], tokens: [], missing: [] };
+  const old = new Map((before.sizes || []).map((s) => [s.size, s]));
+  for (const a of after.sizes) {
+    const b = old.get(a.size);
+    if (!b) { out.missing.push(`${a.size}: not in the before audit`); continue; }
+    if (!b.type || !b.assets || !b.tokens) { out.missing.push(`${a.size}: the before audit has no type/assets/tokens reading (re-run page-audit on the before state)`); continue; }
+    const [bt, at] = [b.type[0], a.type[0]];
+    if (bt && at && (Math.abs(at.px - bt.px) / bt.px >= 0.1 || at.count !== bt.count)) {
+      out.hierarchy.push(`${a.size}: largest text ${bt.px}px x${bt.count} "${bt.sample}" -> ${at.px}px x${at.count} "${at.sample}"`);
+    }
+    if (sig(b.sections) !== sig(a.sections)) out.hierarchy.push(`${a.size}: sections ${(b.sections || []).length} [${sig(b.sections)}] -> ${(a.sections || []).length} [${sig(a.sections)}]`);
+    const bf = new Map(b.assets.map((x) => [x.file, x.bytes])), af = new Map(a.assets.map((x) => [x.file, x.bytes]));
+    const added = [...af.keys()].filter((f) => !bf.has(f)), gone = [...bf.keys()].filter((f) => !af.has(f));
+    if (added.length || gone.length) out.assets.push(`${a.size}: loads ${added.map((f) => `${f.split('/').pop()} ${kb(af.get(f))}`).join(', ') || 'nothing new'} instead of ${gone.map((f) => `${f.split('/').pop()} ${kb(bf.get(f))}`).join(', ') || 'nothing'}`);
+    for (const [f, n] of af) { const o = bf.get(f); if (o && n && Math.abs(n - o) / o >= 0.1) out.assets.push(`${a.size}: ${f.split('/').pop()} ${kb(o)} -> ${kb(n)}`); }
+    for (const [name, t] of Object.entries(a.tokens)) {
+      const o = b.tokens[name];
+      if (o && o.value !== t.value) out.tokens.push(`${a.size}: ${name} ${o.value} -> ${t.value}, used by ${Object.entries(t.users).map(([sel, n]) => `${sel} (${n})`).join(', ') || 'no rule found'}`);
+    }
+  }
+  return out;
+}
+
+export function compareLines(cmp, n, beforePath, afterPath) {
+  const span = `${n} size${n === 1 ? '' : 's'}`;
+  const line = (name, list) => `${name} | ${cmp.missing.length ? 'not compared' : list.length ? 'changed' : 'unchanged'} | ${span} | rendered | ` +
+    `${[...cmp.missing, ...list].join('; ') || 'same as before'} (before ${beforePath}, after ${afterPath})`;
+  return [line('hierarchy', cmp.hierarchy), line('assets', cmp.assets), line('tokens', cmp.tokens)];
+}
+
 export function rhythmFindings(sections) {
   const out = [];
   for (let i = 1; i < sections.length; i += 1) {
@@ -234,6 +316,9 @@ export async function audit(options) {
           entry.reach = r.unreachable.map((d) => ({ href: d.href, text: d.text, why: r.toggles?.length ? `not in any menu (${r.toggles.join(', ')})` : 'no visible link and no menu toggle' }));
           entry.reached_via_menu = r.via;
         }
+        entry.type = await page.evaluate(TYPE_JS);
+        entry.assets = await page.evaluate(ASSETS_JS);
+        entry.tokens = await page.evaluate(TOKENS_JS);
         entry.page_errors = [...page.errors];
       } finally {
         page.close();
@@ -251,6 +336,7 @@ const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return
 
 export function summarize(result, jsonPath) {
   const lines = [];
+  if (result.compare) for (const l of result.compare.lines) lines.push(`suggested line: ${l}`);
   for (const s of result.sizes) {
     for (const r of s.rhythm) lines.push(`${s.size} rhythm: ${r.sections.join(' then ')} repeat one composition (${r.repeat})`);
     for (const c of s.clip) lines.push(`${s.size} clip at scroll ${c.scroll}: "${c.text}" ${c.edge} edge at ${c.text_at}, cut by ${c.by} at ${c.clip_at}`);
@@ -279,6 +365,7 @@ function parseArgs(argv) {
     else if (a === '--settle') o.settle = Number(v());
     else if (a === '--name') o.name = v();
     else if (a === '--browser') o.executable = v();
+    else if (a === '--before') o.before = v();
     else throw new Error(`unknown option ${a}`);
   }
   if (!o.url || !o.out) throw new Error('--url and --out are required');
@@ -289,11 +376,16 @@ async function main(argv) {
   let options;
   try { options = parseArgs(argv); } catch (error) {
     process.stderr.write(`page-audit: ${error.message}\nusage: node page-audit.mjs --url URL --out DIR [--sizes 1440x900,390x844] ` +
-      '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH]\n');
+      '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH] [--before AUDIT.json]\n');
     return 2;
   }
+  const before = options.before ? JSON.parse(fs.readFileSync(options.before, 'utf8')) : null;
   const result = await audit(options);
   const jsonPath = path.join(path.resolve(options.out), `${options.name}-audit.json`);
+  if (before) {
+    const cmp = compareAudits(before, result);
+    result.compare = { before: rel(path.resolve(options.before)), ...cmp, lines: compareLines(cmp, result.sizes.length, rel(path.resolve(options.before)), rel(jsonPath)) };
+  }
   fs.writeFileSync(jsonPath, `${JSON.stringify(result, null, 1)}\n`);
   process.stdout.write(`${summarize(result, rel(jsonPath))}\n`);
   return result.findings ? 1 : 0;

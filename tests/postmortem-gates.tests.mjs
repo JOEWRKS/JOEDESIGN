@@ -297,3 +297,55 @@ test('defect 2: frame time reads the same on both scrubs; filmstrip shows the st
   assert.equal(tm.stats.verdict, 'even');
   assert.deepEqual(Object.keys(ts.gesture), ['swipe_px', 'swipes', 'interval_ms']);
 });
+
+// 2.1.0 round 5 (benchmark 2026-12-14, three gaps): (1) a hierarchy change written as a local repair skips the
+// critique, (2) affected rows found by layout only miss a newly loaded file or a shared token, (3) "unrelated to this
+// change" without the pre-change result. (1) and (2) rest on what `page-audit --before` observes; (3) is a principle.
+const base5 = read('fixed', 'd1-composition.md');
+const hierLine = '- hierarchy | unchanged | 2 sizes | rendered | same as before (before work/audit/before-audit.json, after work/audit/home-audit.json)';
+const r17 = (text) => analyze(text).findings.filter((f) => f[1] === 'R17');
+
+test('R17: a local repair names its hierarchy reading; v2.0.2 accepts the report without one', () => {
+  const without = base5.replace(`${hierLine}\n`, '');
+  assert.equal(r17(without).length, 1);
+  assert.equal(check202(without).filter((f) => f[1] === 'R17').length, 0);
+  assert.equal(r17(base5).length, 0);
+  const notCompared = base5.replace('hierarchy | unchanged | 2 sizes | rendered | same as before', 'hierarchy | not compared | 2 sizes | rendered | 1440x900: the before audit has no type/assets/tokens reading');
+  assert.equal(r17(notCompared).length, 1);
+});
+
+test('R17: a changed hierarchy is refused as a local repair; as material work it needs the critique line', () => {
+  const changed = base5.replace('hierarchy | unchanged | 2 sizes | rendered | same as before', 'hierarchy | changed | 2 sizes | rendered | 1440x900: largest text 96px x1 "Volume" -> 56px x7 "Volume"');
+  assert.match(r17(changed)[0][3], /not a local repair/);
+  const material = changed.replace('work kind: local repair', 'work kind: material');
+  assert.equal(r17(material).length, 0);
+  assert.ok(analyze(material).findings.some((f) => f[1] === 'R12'), 'material work without a critique line is refused');
+});
+
+test('R17: a newly loaded file or a moved token needs affected rows; with them it passes and each row is re-run', () => {
+  const moved = base5.replace(hierLine, `${hierLine}\n- assets | changed | 2 sizes | rendered | 1440x900: loads hero@1920.webp 333KB instead of hero@1440.webp 146KB`);
+  assert.equal(r17(moved).length, 1);
+  const named = moved.replace('work kind: local repair', 'work kind: local repair\naffected rows: WT8');
+  assert.equal(r17(named).length, 0);
+  assert.deepEqual(analyze(named).open.map(([n, w]) => `${n}: ${w}`), ['affected rows: WT8 not re-run']);
+  const tokens = base5.replace(hierLine, `${hierLine}\n- tokens | changed | 2 sizes | rendered | 1440x900: --head 96px -> 56px, used by .volume h2 (1)`);
+  assert.equal(r17(tokens).length, 1);
+});
+
+test('R17: page-audit --before reads a changed hierarchy, another loaded file and a moved token; a colour-only change keeps the hierarchy', { skip: !browser && 'no Chrome or Edge' }, async () => {
+  const { audit, compareAudits, compareLines } = await import('../skills/joedesign/scripts/page-audit.mjs');
+  const out = mkdtempSync(join(tmp, 'heads-'));
+  const run = (name) => audit({ url: pageUrl(name), sizes: [[1440, 900], [390, 844]], scroll: [0], out, name: name.replace('.html', ''), dpr: 1, settle: 200 });
+  const before = await run('heads-before.html');
+  const after = compareAudits(before, await run('heads-after.html'));
+  assert.ok(after.hierarchy.some((x) => /96px x1 "Volume" -> 56px x3/.test(x)), JSON.stringify(after.hierarchy));
+  assert.ok(after.assets.some((x) => /chip\.webp/.test(x)), JSON.stringify(after.assets));
+  assert.ok(after.tokens.some((x) => /--head 96px -> 56px/.test(x)), JSON.stringify(after.tokens));
+  const local = compareAudits(before, await run('heads-local.html'));
+  assert.deepEqual([local.hierarchy, local.assets], [[], []]);
+  assert.ok(local.tokens.some((x) => /--muted .* used by \.note \(3\)/.test(x)));
+  const lines = compareLines(local, 2, 'b.json', 'a.json');
+  assert.match(lines[0], /^hierarchy \| unchanged \|/);
+  assert.match(lines[2], /^tokens \| changed \|/);
+  assert.deepEqual(compareAudits({ sizes: [{ size: '1440x900' }] }, { sizes: [{ size: '1440x900' }] }).missing.length, 1);
+});

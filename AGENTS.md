@@ -29,6 +29,11 @@
     - 걷어낸 관문이 4b1237e·69a4fd8 보고에서 더 잡은 사례는 0이다. v2.0.2 보고의 R11·R13·R12 지적 6건은 결함과 무관하다.
     - s1~s3 증거 재채점에서 판정 불일치 2건(r06, r34: 같은 객관 사실을 관대하게 읽었거나 실행 자신의 비평에 기댐)은 통과에서 뺐다.
     - Opus–Codex PASS 일치 20/36, 23/36. Codex가 G3를 더 엄격하게 본다. 같은 report.md 절.
+  - 5차 보완(2026-12-15, 부모 세션 전달·사용자 승인): 기준표 벤치 결함 세 건.
+    - page-audit `--before`가 `hierarchy`·`assets`·`tokens` 줄을 낸다.
+    - R17: local repair에는 hierarchy 줄이 필요하고 changed면 거부한다. assets·tokens changed면 `affected rows:`가 필요하다.
+    - 무관 주장은 변경 전 결과로만 쓴다(원칙만).
+    - node 123/123, python 150 OK. 장면 s7~s9는 준비만 했다. 행동 시험(Opus 27, Codex 3 제안)은 사용자 승인 대기다.
 - 완료 순서: 로컬 커밋까지 한다. push·태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤에 한다.
 
 ## T045 2.0.2: ATELIER 실사용 마찰 (2026-11-26)

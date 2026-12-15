@@ -4,6 +4,7 @@
 design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)
 - page-audit home | 0 findings | 2 sizes x 2 scroll positions | rendered | work/audit/home-audit.json
+- hierarchy | unchanged | 2 sizes | rendered | same as before (before work/audit/before-audit.json, after work/audit/home-audit.json)
 - motion watched campaign clip | watched | 1440x900 x 10 s playback | rendered | seen: four cuts in reference order, a slow push then a follow at knee height, no jump at the loop (sheet campaign-sheet.png)
 
 work kind: local repair

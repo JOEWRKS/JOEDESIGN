@@ -90,6 +90,9 @@ implementation before approval, and say so in the report.
 | Review only | Inspect current source and output → scoped specialist review → findings; no implementation or repair authority |
 
 Unchanged colors/fonts/components do not make a new structure a local repair.
+A change whose `page-audit.mjs --before` reading shows a changed hierarchy (largest text or
+section composition at any size) is not a local repair: it takes the material route with a
+fresh-context critique.
 Product approval, DRAFT, a wireframe or permission to implement is not approval
 of a visual composition. Unestablished local-repair conditions use the new/material
 route. Continue independent authorized work without expanding an unproved direction.
@@ -211,6 +214,8 @@ required when the report changes or measures the screen. Visible changes then ne
 - `page-audit | N finding(s) | ...` as `scripts/page-audit.mjs` prints it.
 - Material or new-direction work: a `critique` line and one line per specialist
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
+- Local repair: the `hierarchy` line `page-audit.mjs --before <before audit>` prints; a
+  `changed` one is refused. Its `assets`/`tokens` lines, when `changed`, need `affected rows:`.
 Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
 that is uneven (or whose copied tool reading is), a FAIL or not-run critique until a passing
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
@@ -220,7 +225,9 @@ row and Dn-rule-row checks and refuses a second zero-check visible turn; `--audi
 lists zero-check streaks and stamps that do not verify. The check reads text: it cannot
 prove a person looked. By principle, not by the check: a motion change is watched with
 `scripts/filmstrip.mjs`, generated or re-cut media is mapped shot by shot before it is made,
-a removed element's behaviour and affected rows travel with its before/after lines, and a
+affected rows are found by what changed (a loaded file, a shared token, a font role), not only
+by layout; a failure called unrelated to this change cites the same check on the pre-change
+commit, or is written as an inference; a removed element's behaviour and affected rows travel with its before/after lines, and a
 `changed` fix and every open item are stated as remaining work.
 
 ## Direct observation of colour and motion

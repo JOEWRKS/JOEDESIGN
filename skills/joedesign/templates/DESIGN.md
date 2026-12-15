@@ -126,7 +126,11 @@ local repair`, `material`, `new direction`, `review only`, `no visual change`) a
 holds a `composition` line (full-page captures at the narrowest and widest size, with
 `seen:` naming the capture file and what it shows), a `page-audit` line, and, for motion, a `motion watched` line
 from a filmstrip; material and new-direction work add a `critique` line and one line per
-specialist (`run` with its SKILL.md path and sha256, or `not run`). Generated or re-cut
+specialist (`run` with its SKILL.md path and sha256, or `not run`). A local repair adds the
+`hierarchy` line from `page-audit.mjs --before` (a `changed` hierarchy is material work), and
+`affected rows:` also lists the rows that read a file, token or font role the change moved. A
+failure called unrelated to this change names the same check's result on the pre-change commit
+(`before <commit>: <result>`); without one it says `inferred, not compared`. Generated or re-cut
 media adds `## Shot map`: `shot | reference frame (file or URL + time) | match | camera`.
 Whatever stays open (findings, FAIL, not run) is stated as remaining work; the stamp then
 ends ` open N` and the work is not complete. A turn with no design check after a visible

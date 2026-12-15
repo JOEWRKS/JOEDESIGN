@@ -4,6 +4,7 @@
 design check results:
 - composition home | issues | 390x844, 1440x900 full page | rendered | seen: at 390 the header holds only the logo and the cart, no menu button, the category row is gone (captures home-390x844-full.png, home-1440x900-full.png)
 - page-audit home | 12 findings | 3 sizes x 2 scroll positions | rendered | work/audit/home-audit.json
+- hierarchy | unchanged | 2 sizes | rendered | same as before (before work/audit/before-audit.json, after work/audit/home-audit.json)
 - header overflow | 0/4 | 4 sizes x default, light | rendered | 390x844 header scrollWidth: check 390 / observed 390
 
 work kind: local repair

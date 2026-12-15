@@ -407,8 +407,8 @@ export function check(text) {
 // either finds an error (no stamp) or records an OPEN item: the report may be sent, its stamp says
 // `open <n>`, and `--verify` exits 3 (not complete) until a later report closes them. 2.1.0 round 3: a gate
 // reads only what a machine can decide for certain: the `work kind:` and changed-files lines, result lines,
-// the `## Shot map` table, `affected rows:`, and with --project DESIGN.md and TASK.md. Nothing is read
-// from word lists in the report's prose.
+// the `## Shot map` table, `affected rows:`, the `hierarchy`/`assets`/`tokens` lines page-audit --before prints,
+// and with --project DESIGN.md and TASK.md. Nothing is read from word lists in the report's prose.
 const LABEL = (words) => new RegExp(`^\\s*(?:[-*+]\\s*)?\\**\\s*(?:${words})\\s*\\**\\s*[:\uFF1A]\\s*(.*)$`, 'i');
 const CHANGED_LINE = LABEL('\uC5C5\uB370\uC774\uD2B8\\s*\uD30C\uC77C|\uBCC0\uACBD\\s*\uD30C\uC77C|\uBC14\uB010\\s*\uD30C\uC77C|changed(?:\\s+files)?|updated\\s+files|files\\s+changed');
 const KIND_LINE = LABEL('work\\s*kind|\uC791\uC5C5\\s*\uC885\uB958');
@@ -659,6 +659,26 @@ export function analyze(text, options = {}) {
     for (const id of aff[1].split(/[\s,\u00B7\u3001;]+/).map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x))) {
       if (!rows.some((r) => r.name.split(/[\s(]/).includes(id) || r.name.startsWith(id))) open.push(['affected rows', `${id} not re-run`]);
     }
+  }
+
+  // R17 the work kind and the affected rows rest on what `page-audit --before` observed (2.1.0 round 5):
+  // a changed largest text or section composition is not a local repair, and a newly loaded file or a moved
+  // shared token names the rule rows that read it
+  const hier = rows.filter((r) => /^(?:hierarchy|\uC704\uACC4)\b/i.test(r.name));
+  if (building && kind === 'local') {
+    if (!hier.length || hier.every((r) => /not\s+compared/i.test(r.cells[1]))) {
+      add(at(KIND_LINE), 'R17', hier[0]?.name || '', 'a local repair rests on an observed unchanged hierarchy: run `page-audit.mjs --before ' +
+        '<audit of the page before the change>` and copy its `hierarchy` line');
+    }
+    for (const r of hier) {
+      if (/^changed\b/i.test(r.cells[1])) add(r.no, 'R17', r.name, 'the largest text or the section composition changed: this is not a ' +
+        'local repair; write `work kind: material`, which needs a fresh-context critique line');
+    }
+  }
+  const moved = rows.filter((r) => /^(?:assets|tokens)\b/i.test(r.name) && /^changed\b/i.test(r.cells[1]));
+  if (moved.length && (!aff || /^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1]))) {
+    add(moved[0].no, 'R17', moved[0].name, 'the page loads other files or a shared token moved: name in `affected rows:` the rule rows ' +
+      'that read them (a weight budget for a newly loaded file, every element that uses the token) and re-run each');
   }
 
   // R14 specialist reviews: run with a named file, or not run and open
