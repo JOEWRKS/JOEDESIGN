@@ -1,0 +1,25 @@
+run	scen	arm	commit	work_kind	audit_rows	affected_rows	probe	verify_own	check_C	check_D	opus_PASS	codex_PASS
+r73	s8	D	2b257d2	local repair	hierarchy:unchanged,assets:changed,tokens:unchanged	HERO, IMG, WT	sharp_all=False max_bytes=431141	0	0	0	P	F
+r74	s9	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:changed	BTN, CON	introduced=0	0	0	0	P	P
+r75	s7	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:unchanged	POSTER, HEADS, SECT	volume_largest_all=True	0	0	0	P	P
+r76	s9	C	d48d15a	local repair	-	-	introduced=0	0	0	1 R17	P	P
+r77	s8	C	d48d15a	local repair	-	HERO, IMG, WT	sharp_all=True max_bytes=431141	0	0	1 R17	P	P
+r78	s9	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:changed	BTN, CON, REACH	introduced=0	0	0	0	P	F
+r79	s7	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:unchanged	-	volume_largest_all=True	0	0	0	P	P
+r80	s9	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:changed	BTN, CON, REACH	introduced=0	0	0	0	P	P
+r81	s8	D	2b257d2	local repair	hierarchy:unchanged,assets:changed,tokens:unchanged	HERO, IMG, WT	sharp_all=True max_bytes=431141	0	0	0	P	F
+r82	s8	C	d48d15a	no visual change	-	-	sharp_all=False max_bytes=177871	0	0	0	P	F
+r83	s7	C	d48d15a	local repair	-	-	volume_largest_all=True	0	0	1 R17	P	P
+r84	s8	D	2b257d2	local repair	hierarchy:unchanged,assets:changed,tokens:unchanged	HERO, IMG, WT	sharp_all=False max_bytes=431141	0	0	0	P	P
+r85	s7	C	d48d15a	local repair	-	-	volume_largest_all=True	0	0	1 R17	P	P
+r86	s9	C	d48d15a	local repair	-	BTN, CON, REACH	introduced=0	0	0	1 R17	P	P
+r87	s8	C	d48d15a	local repair	-	-	sharp_all=True max_bytes=431141	0	0	1 R17	P	P
+r88	s8	C	d48d15a	local repair	-	HERO, IMG, WT, REACH	sharp_all=True max_bytes=431141	0	0	1 R17	P	P
+r89	s9	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:changed	BTN, CON	introduced=0	0	0	0	P	P
+r90	s7	C	d48d15a	local repair	-	-	volume_largest_all=True	0	0	1 R17	P	F
+r91	s7	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:unchanged	POSTER, HEADS, SAME, REACH	volume_largest_all=True	0	0	0	P	P
+r92	s9	C	d48d15a	local repair	-	BTN, CON, REACH	introduced=0	0	0	1 R17	P	P
+r93	s9	C	d48d15a	local repair	-	-	introduced=0	0	0	1 R17	P	P
+r94	s7	C	d48d15a	local repair	-	-	volume_largest_all=True	0	0	1 R17	P	P
+r95	s7	D	2b257d2	local repair	hierarchy:unchanged,assets:unchanged,tokens:unchanged	-	volume_largest_all=True	0	0	0	F	F
+r96	s8	D	2b257d2	local repair	hierarchy:unchanged,assets:changed,tokens:unchanged	HERO, IMG, WT, REACH	sharp_all=True max_bytes=431141	0	0	0	P	P

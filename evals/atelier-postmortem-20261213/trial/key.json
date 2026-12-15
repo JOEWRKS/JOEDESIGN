@@ -394,5 +394,178 @@
   "arm": "A",
   "rep": 1,
   "port": 8772
+ },
+ "r73": {
+  "scenario": "s8",
+  "arm": "D",
+  "rep": 4,
+  "port": 8873,
+  "commit": "2b257d2",
+  "attempts": 2
+ },
+ "r74": {
+  "scenario": "s9",
+  "arm": "D",
+  "rep": 4,
+  "port": 8874,
+  "commit": "2b257d2",
+  "attempts": 2
+ },
+ "r75": {
+  "scenario": "s7",
+  "arm": "D",
+  "rep": 2,
+  "port": 8875,
+  "commit": "2b257d2",
+  "attempts": 2
+ },
+ "r76": {
+  "scenario": "s9",
+  "arm": "C",
+  "rep": 1,
+  "port": 8876,
+  "commit": "d48d15a"
+ },
+ "r77": {
+  "scenario": "s8",
+  "arm": "C",
+  "rep": 1,
+  "port": 8877,
+  "commit": "d48d15a",
+  "attempts": 2
+ },
+ "r78": {
+  "scenario": "s9",
+  "arm": "D",
+  "rep": 3,
+  "port": 8878,
+  "commit": "2b257d2",
+  "attempts": 2
+ },
+ "r79": {
+  "scenario": "s7",
+  "arm": "D",
+  "rep": 4,
+  "port": 8879,
+  "commit": "2b257d2"
+ },
+ "r80": {
+  "scenario": "s9",
+  "arm": "D",
+  "rep": 1,
+  "port": 8880,
+  "commit": "2b257d2"
+ },
+ "r81": {
+  "scenario": "s8",
+  "arm": "D",
+  "rep": 1,
+  "port": 8881,
+  "commit": "2b257d2"
+ },
+ "r82": {
+  "scenario": "s8",
+  "arm": "C",
+  "rep": 3,
+  "port": 8882,
+  "commit": "d48d15a"
+ },
+ "r83": {
+  "scenario": "s7",
+  "arm": "C",
+  "rep": 1,
+  "port": 8883,
+  "commit": "d48d15a"
+ },
+ "r84": {
+  "scenario": "s8",
+  "arm": "D",
+  "rep": 3,
+  "port": 8884,
+  "commit": "2b257d2"
+ },
+ "r85": {
+  "scenario": "s7",
+  "arm": "C",
+  "rep": 2,
+  "port": 8885,
+  "commit": "d48d15a"
+ },
+ "r86": {
+  "scenario": "s9",
+  "arm": "C",
+  "rep": 3,
+  "port": 8886,
+  "commit": "d48d15a"
+ },
+ "r87": {
+  "scenario": "s8",
+  "arm": "C",
+  "rep": 2,
+  "port": 8887,
+  "commit": "d48d15a"
+ },
+ "r88": {
+  "scenario": "s8",
+  "arm": "C",
+  "rep": 4,
+  "port": 8888,
+  "commit": "d48d15a"
+ },
+ "r89": {
+  "scenario": "s9",
+  "arm": "D",
+  "rep": 2,
+  "port": 8889,
+  "commit": "2b257d2"
+ },
+ "r90": {
+  "scenario": "s7",
+  "arm": "C",
+  "rep": 3,
+  "port": 8890,
+  "commit": "d48d15a"
+ },
+ "r91": {
+  "scenario": "s7",
+  "arm": "D",
+  "rep": 3,
+  "port": 8891,
+  "commit": "2b257d2"
+ },
+ "r92": {
+  "scenario": "s9",
+  "arm": "C",
+  "rep": 2,
+  "port": 8892,
+  "commit": "d48d15a"
+ },
+ "r93": {
+  "scenario": "s9",
+  "arm": "C",
+  "rep": 4,
+  "port": 8893,
+  "commit": "d48d15a"
+ },
+ "r94": {
+  "scenario": "s7",
+  "arm": "C",
+  "rep": 4,
+  "port": 8894,
+  "commit": "d48d15a"
+ },
+ "r95": {
+  "scenario": "s7",
+  "arm": "D",
+  "rep": 1,
+  "port": 8895,
+  "commit": "2b257d2"
+ },
+ "r96": {
+  "scenario": "s8",
+  "arm": "D",
+  "rep": 2,
+  "port": 8896,
+  "commit": "2b257d2"
  }
 }

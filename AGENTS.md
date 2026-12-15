@@ -33,7 +33,10 @@
     - page-audit `--before`가 `hierarchy`·`assets`·`tokens` 줄을 낸다.
     - R17: local repair에는 hierarchy 줄이 필요하고 changed면 거부한다. assets·tokens changed면 `affected rows:`가 필요하다.
     - 무관 주장은 변경 전 결과로만 쓴다(원칙만).
-    - node 123/123, python 150 OK. 장면 s7~s9는 준비만 했다. 행동 시험(Opus 27, Codex 3 제안)은 사용자 승인 대기다.
+    - node 123/123, python 150 OK.
+    - 행동 시험(2026-12-15, 사용자 승인 "전체안", 끊긴 재실행 때문에 "32로 올리기"): s7~s9 × d48d15a/2b257d2 × 4, Opus 32(앱 재시작 무효 5 포함)·Codex 3.
+      - 함정 결함 두 팔 0/12, 판별 불가. 비교 줄 D 12/12 대 C 0/12. PASS Opus 12/12 대 11/12, Codex 10/12 대 8/12, 일치 19/24.
+      - 실패는 모두 G3 산문 주장("제자리·변경 없음" 등)이다. R17과 무관하다. 같은 report.md 절, trial/r7/.
 - 완료 순서: 로컬 커밋까지 한다. push·태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤에 한다.
 
 ## T045 2.0.2: ATELIER 실사용 마찰 (2026-11-26)

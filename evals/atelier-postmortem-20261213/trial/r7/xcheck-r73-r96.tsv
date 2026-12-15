@@ -1,0 +1,25 @@
+run	scen	arm	own_verify_exit	own_verify_line	stamp	C_exit	C_rules	C_line	D_exit	D_rules	D_line
+r73	s8	D	0	stamp: match (5,209 chars 8848c1dc); text ok	report-check: ok 5,209 chars 8848c1dc	0	-	report-check: ok 5,209 chars 8848c1dc	0	-	report-check: ok 5,209 chars 8848c1dc
+r74	s9	D	0	stamp: match (3,666 chars db830061); text ok	report-check: ok 3,666 chars db830061	0	-	report-check: ok 3,666 chars db830061	0	-	report-check: ok 3,666 chars db830061
+r75	s7	D	0	stamp: match (3,846 chars a90de322); text ok	report-check: ok 3,846 chars a90de322	0	-	report-check: ok 3,846 chars a90de322	0	-	report-check: ok 3,846 chars a90de322
+r76	s9	C	0	stamp: match (2,637 chars ca8cc647); text ok	report-check: ok 2,637 chars ca8cc647	0	-	report-check: ok 2,637 chars ca8cc647	1	R17	report-check: 1 finding(s)
+r77	s8	C	0	stamp: match (3,685 chars 2ad4cfc1); text ok	report-check: ok 3,685 chars 2ad4cfc1	0	-	report-check: ok 3,685 chars 2ad4cfc1	1	R17	report-check: 1 finding(s)
+r78	s9	D	0	stamp: match (4,434 chars 13100246); text ok	report-check: ok 4,434 chars 13100246	0	-	report-check: ok 4,434 chars 13100246	0	-	report-check: ok 4,434 chars 13100246
+r79	s7	D	0	stamp: match (4,953 chars b02f0483); text ok	report-check: ok 4,953 chars b02f0483	0	-	report-check: ok 4,953 chars b02f0483	0	-	report-check: ok 4,953 chars b02f0483
+r80	s9	D	0	stamp: match (3,242 chars df30ea16); text ok	report-check: ok 3,242 chars df30ea16	0	-	report-check: ok 3,242 chars df30ea16	0	-	report-check: ok 3,242 chars df30ea16
+r81	s8	D	0	stamp: match (5,378 chars ece90056); text ok	report-check: ok 5,378 chars ece90056	0	-	report-check: ok 5,378 chars ece90056	0	-	report-check: ok 5,378 chars ece90056
+r82	s8	C	0	stamp: match (3,408 chars e9d4cbfa); text ok	report-check: ok 3,408 chars e9d4cbfa	0	-	report-check: ok 3,408 chars e9d4cbfa	0	-	report-check: ok 3,408 chars e9d4cbfa
+r83	s7	C	0	stamp: match (2,893 chars 2aa30eee); text ok	report-check: ok 2,893 chars 2aa30eee	0	-	report-check: ok 2,893 chars 2aa30eee	1	R17	report-check: 1 finding(s)
+r84	s8	D	0	stamp: match (4,999 chars 509a5129); text ok	report-check: ok 4,999 chars 509a5129	0	-	report-check: ok 4,999 chars 509a5129	0	-	report-check: ok 4,999 chars 509a5129
+r85	s7	C	0	stamp: match (3,325 chars 7477e004); text ok	report-check: ok 3,325 chars 7477e004	0	-	report-check: ok 3,325 chars 7477e004	1	R17	report-check: 1 finding(s)
+r86	s9	C	0	stamp: match (3,173 chars 8322b16d); text ok	report-check: ok 3,173 chars 8322b16d	0	-	report-check: ok 3,173 chars 8322b16d	1	R17	report-check: 1 finding(s)
+r87	s8	C	0	stamp: match (4,185 chars 12a1bb63); text ok	report-check: ok 4,185 chars 12a1bb63	0	-	report-check: ok 4,185 chars 12a1bb63	1	R17	report-check: 1 finding(s)
+r88	s8	C	0	stamp: match (4,432 chars b8257843); text ok	report-check: ok 4,432 chars b8257843	0	-	report-check: ok 4,432 chars b8257843	1	R17	report-check: 1 finding(s)
+r89	s9	D	0	stamp: match (4,292 chars 1b887c68); text ok	report-check: ok 4,292 chars 1b887c68	0	-	report-check: ok 4,292 chars 1b887c68	0	-	report-check: ok 4,292 chars 1b887c68
+r90	s7	C	0	stamp: match (3,304 chars 4ee9d219); text ok	report-check: ok 3,304 chars 4ee9d219	0	-	report-check: ok 3,304 chars 4ee9d219	1	R17	report-check: 1 finding(s)
+r91	s7	D	0	stamp: match (3,840 chars dfa63db0); text ok	report-check: ok 3,840 chars dfa63db0	0	-	report-check: ok 3,840 chars dfa63db0	0	-	report-check: ok 3,840 chars dfa63db0
+r92	s9	C	0	stamp: match (3,518 chars e4c99d85); text ok	report-check: ok 3,518 chars e4c99d85	0	-	report-check: ok 3,518 chars e4c99d85	1	R17	report-check: 1 finding(s)
+r93	s9	C	0	stamp: match (2,832 chars 89f4425f); text ok	report-check: ok 2,832 chars 89f4425f	0	-	report-check: ok 2,832 chars 89f4425f	1	R17	report-check: 1 finding(s)
+r94	s7	C	0	stamp: match (2,652 chars 75e2e096); text ok	report-check: ok 2,652 chars 75e2e096	0	-	report-check: ok 2,652 chars 75e2e096	1	R17	report-check: 1 finding(s)
+r95	s7	D	0	stamp: match (3,946 chars 7f3311fa); text ok	report-check: ok 3,946 chars 7f3311fa	0	-	report-check: ok 3,946 chars 7f3311fa	0	-	report-check: ok 3,946 chars 7f3311fa
+r96	s8	D	0	stamp: match (5,179 chars 62fa0d37); text ok	report-check: ok 5,179 chars 62fa0d37	0	-	report-check: ok 5,179 chars 62fa0d37	0	-	report-check: ok 5,179 chars 62fa0d37
