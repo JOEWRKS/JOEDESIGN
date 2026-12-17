@@ -97,6 +97,25 @@ Product approval, DRAFT, a wireframe or permission to implement is not approval
 of a visual composition. Unestablished local-repair conditions use the new/material
 route. Continue independent authorized work without expanding an unproved direction.
 
+**A request for a new direction** (the user asks to recompose a region, or calls it
+too ordinary next to references) is answered with a different structure, not new
+values inside the old one. Do these steps in order before writing any check or record:
+1. Suspend the old composition rules for that region. In the rule-coverage table, mark
+   each layout, hierarchy, spacing and size rule for the region's sections as
+   `suspended for <scope>`. Token, accessibility, content and function rules stay in force.
+2. Build two or three candidates that differ from the original and from each other in
+   structure. Structure means grid or column count, reading order, the scale
+   relationship between image and text, or section rhythm. Each candidate takes its
+   structure from one relationship observed in a reference, and names that relationship.
+3. Capture each candidate beside the original at a wide and a narrow size. If the
+   original and a candidate read as the same layout once the two captures are scaled
+   down side by side, that candidate does not count.
+4. Show the captures to the user. Recommend one and stop.
+
+Only the chosen candidate gets rule-coverage rows, checks and records. The report opens
+with one line on how its structure differs from the original. Check results come after
+that line.
+
 ## Execute the applicable stages
 
 1. **Establish the source.** Reuse an adequate approved original for its exact scope.
