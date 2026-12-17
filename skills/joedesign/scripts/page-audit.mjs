@@ -21,6 +21,9 @@
 //            and the :root custom properties with the rules that use them; with --before (an audit of the
 //            page before the change) the script compares them and prints `hierarchy`, `assets` and `tokens`
 //            lines: what changed in the screen's hierarchy, which files load, which shared tokens moved
+//   boxes    the page box of every visible heading, paragraph, image, control, link and section; with --before the
+//            `moved` line names each element whose position or size changed by 4px or more (elements pushed by
+//            the same amount are counted under the first one)
 // Scrollable containers (overflow auto/scroll) are not clip edges: a rail's peeking card is a design.
 // Output: <out>/<name>-audit.json and one suggested results line. Exit 0 no findings, 1 findings,
 // 2 usage or browser error. It reports what it read; whether a finding is a defect is the reader's call,
@@ -225,16 +228,71 @@ export const TOKENS_JS = `(() => {
   return out;
 })()`;
 
+// the page box (CSS px, at scroll 0) of every visible heading, paragraph, image, control, link, list item and
+// section-level element, with a short name a person can find on screen: its aria-label, alt or file name, its own
+// first words, the first heading inside it, its id, or tag.class
+export const BOXES_JS = `(() => {
+  const SEL = 'h1,h2,h3,h4,h5,h6,p,img,video,canvas,button,input,select,textarea,a,li,nav,header,footer,form,figure,section,article,aside';
+  const words = (s) => (s || '').replace(/\\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ').slice(0, 40);
+  const seen = new Map(), out = [];
+  for (const e of document.body.querySelectorAll(SEL)) {
+    if (e.closest('script,style,noscript,[hidden],[aria-hidden="true"]')) continue;
+    const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+    const tag = e.tagName.toLowerCase();
+    const container = /^(nav|header|footer|form|figure|section|article|aside|li)$/.test(tag);
+    const head = container ? e.querySelector('h1,h2,h3,h4,h5,h6') : null;
+    const name = words(e.getAttribute('aria-label')) || (tag === 'img' ? words(e.alt) || (e.currentSrc || e.src || '').split('/').pop().split('?')[0] : '') ||
+      (head ? words(head.textContent) : container ? '' : words(e.textContent)) || (e.id ? '#' + e.id : '') ||
+      tag + (e.classList[0] ? '.' + e.classList[0] : '');
+    const k = tag + '|' + name, n = (seen.get(k) || 0) + 1; seen.set(k, n);
+    out.push({ key: k + '|' + n, tag, name, x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) });
+  }
+  return out;
+})()`;
+
 const kb = (b) => (b ? `${Math.round(b / 1024)}KB` : '?KB');
 const sig = (secs) => (secs || []).map((x) => `${x.side}/${x.columns}`).join(' ');
 
+// a visible move: at the same window size, an element's page position or its width or height differs by MOVE_PX or
+// more. Elements that shift by the same amount as the element before them (in document order) moved with it and are
+// counted under it, so a block that grows names itself and the first section (else heading, else element) it
+// pushed, not everything below.
+export const MOVE_PX = 4;
+const rank = (tag) => (/^(section|article|header|footer|nav|aside|form|figure)$/.test(tag) ? 2 : /^h[1-6]$/.test(tag) ? 1 : 0);
+export function movedElements(before, after) {
+  const old = new Map(before.map((x) => [x.key, x]));
+  const now = new Set(after.map((x) => x.key));
+  const items = [];
+  let run = null; // the open shift group {dx, dy, item}
+  for (const x of after) {
+    const o = old.get(x.key);
+    if (!o) { items.push({ name: x.name, tag: x.tag, what: 'appeared' }); run = null; continue; }
+    const dx = x.x - o.x, dy = x.y - o.y;
+    if (Math.abs(x.w - o.w) >= MOVE_PX || Math.abs(x.h - o.h) >= MOVE_PX) items.push({ name: x.name, tag: x.tag, what: `resized ${o.w}x${o.h} -> ${x.w}x${x.h}` });
+    if (Math.abs(dx) < MOVE_PX && Math.abs(dy) < MOVE_PX) { run = null; continue; }
+    if (run && Math.abs(run.dx - dx) < MOVE_PX && Math.abs(run.dy - dy) < MOVE_PX) {
+      run.item.with += 1;
+      if (rank(x.tag) > rank(run.item.tag)) Object.assign(run.item, { name: x.name, tag: x.tag }); // name the group by what a person sees move
+      continue;
+    }
+    const way = [dy ? `${dy > 0 ? 'down' : 'up'} ${Math.abs(dy)}px` : '', dx ? `${dx > 0 ? 'right' : 'left'} ${Math.abs(dx)}px` : ''].filter(Boolean).join(', ');
+    run = { dx, dy, item: { name: x.name, tag: x.tag, what: `moved ${way}`, with: 0 } };
+    items.push(run.item);
+  }
+  for (const o of before) if (!now.has(o.key)) items.push({ name: o.name, tag: o.tag, what: 'gone' });
+  return items;
+}
+
 // compare an audit of the page before the change with one after: hierarchy, loaded files, shared tokens
 export function compareAudits(before, after) {
-  const out = { hierarchy: [], assets: [], tokens: [], missing: [] };
+  const out = { hierarchy: [], assets: [], tokens: [], moved: [], missing: [], movedMissing: [] };
   const old = new Map((before.sizes || []).map((s) => [s.size, s]));
   for (const a of after.sizes) {
     const b = old.get(a.size);
     if (!b) { out.missing.push(`${a.size}: not in the before audit`); continue; }
+    if (!b.boxes || !a.boxes) out.movedMissing.push(`${a.size}: an audit has no element boxes (re-run the current page-audit on the before state)`);
+    else for (const m of movedElements(b.boxes, a.boxes)) out.moved.push({ ...m, size: a.size });
     if (!b.type || !b.assets || !b.tokens) { out.missing.push(`${a.size}: the before audit has no type/assets/tokens reading (re-run page-audit on the before state)`); continue; }
     const [bt, at] = [b.type[0], a.type[0]];
     if (bt && at && (Math.abs(at.px - bt.px) / bt.px >= 0.1 || at.count !== bt.count)) {
@@ -257,7 +315,25 @@ export function compareLines(cmp, n, beforePath, afterPath) {
   const span = `${n} size${n === 1 ? '' : 's'}`;
   const line = (name, list) => `${name} | ${cmp.missing.length ? 'not compared' : list.length ? 'changed' : 'unchanged'} | ${span} | rendered | ` +
     `${[...cmp.missing, ...list].join('; ') || 'same as before'} (before ${beforePath}, after ${afterPath})`;
-  return [line('hierarchy', cmp.hierarchy), line('assets', cmp.assets), line('tokens', cmp.tokens)];
+  return [line('hierarchy', cmp.hierarchy), line('assets', cmp.assets), line('tokens', cmp.tokens), movedLine(cmp, span, beforePath, afterPath)];
+}
+
+// `moved | N element(s)`: each element by its quoted name (the report names it in its text), what happened to it and
+// at which sizes; N counts distinct names
+export function movedLine(cmp, span, beforePath, afterPath) {
+  const tail = `(before ${beforePath}, after ${afterPath})`;
+  const missing = [...cmp.missing, ...(cmp.movedMissing || [])];
+  if (missing.length) return `moved | not compared | ${span} | rendered | ${missing.join('; ')} ${tail}`;
+  const merged = new Map();
+  for (const m of cmp.moved || []) {
+    const k = `${m.name}|${m.tag}|${m.what}`;
+    const e = merged.get(k) || { ...m, sizes: [], with: 0 };
+    e.sizes.push(m.size); e.with = Math.max(e.with, m.with || 0); merged.set(k, e);
+  }
+  const names = new Set([...merged.values()].map((m) => m.name));
+  const list = [...merged.values()].map((m) => `"${m.name}" ${m.tag} ${m.what} at ${m.sizes.join(', ')}${m.with ? ` (+${m.with} after it)` : ''}`);
+  const shown = list.slice(0, 12).join('; ') + (list.length > 12 ? `; +${list.length - 12} more in the audit's compare.moved` : '');
+  return `moved | ${names.size} element(s) | ${span} | rendered | ${shown || `nothing moved or resized by ${MOVE_PX}px or more`} ${tail}`;
 }
 
 export function rhythmFindings(sections) {
@@ -319,6 +395,7 @@ export async function audit(options) {
         entry.type = await page.evaluate(TYPE_JS);
         entry.assets = await page.evaluate(ASSETS_JS);
         entry.tokens = await page.evaluate(TOKENS_JS);
+        entry.boxes = await page.evaluate(BOXES_JS);
         entry.page_errors = [...page.errors];
       } finally {
         page.close();

@@ -349,3 +349,71 @@ test('R17: page-audit --before reads a changed hierarchy, another loaded file an
   assert.match(lines[2], /^tokens \| changed \|/);
   assert.deepEqual(compareAudits({ sizes: [{ size: '1440x900' }] }, { sizes: [{ size: '1440x900' }] }).missing.length, 1);
 });
+
+// 2.1.0 round 6 (behaviour trial 2026-12-15, run r95): a title tidy-up wrote `display unchanged: every element stays
+// where it was` while its own audits showed one title growing and the section below moving 12px. page-audit --before
+// now reads element boxes and prints a `moved` line; R18 asks for that line, holds a `display unchanged` line against
+// a non-zero move, asks the report to name each element the line lists, and checks every compare line against the
+// two audits it cites (when they are where the report is read). No prose word list is read.
+const r95 = read('reports', 'd11-moved.md');
+const r95fixed = read('fixed', 'd11-moved.md');
+const atFx = { bases: [fx] };
+const r18 = (text, o = atFx) => analyze(text, o).findings.filter((f) => f[1] === 'R18');
+
+test('R18: the r95 case — `display unchanged` beside a measured move is refused; v2.0.2 accepts it; the fixed report passes', () => {
+  const f = r18(r95);
+  assert.equal(f.length, 1);
+  assert.match(f[0][3], /"Categories", "Stories".*display did change/);
+  assert.equal(check202(r95).filter((x) => x[1] === 'R18').length, 0);
+  assert.deepEqual(analyze(r95fixed, atFx).findings, []);
+});
+
+test('R18: every element the moved line lists is named in the report text', () => {
+  const prose = r95fixed.split('\n');
+  const silent = ['제목 규칙 한 줄을 고쳤다. 다음은 사용자 확인이다.', ...prose.slice(2)].join('\n');
+  const f = r18(silent);
+  assert.equal(f.length, 1);
+  assert.match(f[0][3], /never names: "Categories", "Stories"/);
+  const zero = base5; // a zero move needs no names
+  assert.equal(r18(zero).length, 0);
+});
+
+test('R18: once page-audit --before ran, its moved line is copied', () => {
+  const without = base5.split('\n').filter((l) => !l.startsWith('- moved |')).join('\n');
+  assert.match(r18(without)[0][3], /also prints a `moved` line/);
+  const notCompared = base5.replace(/moved \| 0 element\(s\) \| 2 sizes \| rendered \| nothing moved or resized by 4px or more/, 'moved | not compared | 2 sizes | rendered | 1440x900: an audit has no element boxes');
+  assert.deepEqual(analyze(notCompared).open.map(([n]) => n), ['moved']);
+});
+
+test('R18: a compare line that disagrees with the audits it cites is refused; audits not found are read as written', () => {
+  const zero = r95fixed.replace('moved | 2 element(s)', 'moved | 0 element(s)');
+  assert.match(r18(zero)[0][3], /says `0 element\(s\)` but the audits it cites give `2 element\(s\)`/);
+  const hier = r95fixed.replace('- hierarchy | unchanged |', '- hierarchy | changed |');
+  assert.match(r18(hier)[0][3], /says `changed` but the audits it cites give `unchanged`/);
+  assert.equal(r18(zero, {}).length, 0, 'without the audit files the line cannot be checked and is read as written');
+});
+
+test('page-audit moved: a grown block names itself and the first section it pushed; small shifts are not moves', async () => {
+  const { movedElements, movedLine, MOVE_PX } = await import('../skills/joedesign/scripts/page-audit.mjs');
+  const box = (key, tag, y, h = 40) => ({ key: `${tag}|${key}|1`, tag, name: key, x: 0, y, w: 400, h });
+  const before = [box('Intro', 'p', 0), box('Categories', 'h2', 50, 60), box('Knits', 'p', 120), box('Stories', 'section', 170, 200), box('Stories', 'h2', 180), box('Read', 'p', 230)];
+  const after = [box('Intro', 'p', 2), box('Categories', 'h2', 50, 72), box('Knits', 'p', 132), box('Stories', 'section', 182, 200), box('Stories', 'h2', 192), box('Read', 'p', 242)];
+  const items = movedElements(before, after);
+  assert.equal(MOVE_PX, 4);
+  assert.deepEqual(items.map((i) => `${i.name} ${i.tag} ${i.what}${i.with ? ` +${i.with}` : ''}`), ['Categories h2 resized 400x60 -> 400x72', 'Stories section moved down 12px +3']);
+  const line = movedLine({ missing: [], moved: items.map((i) => ({ ...i, size: '1440x900' })) }, '1 size', 'b.json', 'a.json');
+  assert.match(line, /^moved \| 2 element\(s\) \| 1 size \| rendered \| "Categories" h2 resized .*"Stories" section moved down 12px at 1440x900 \(\+3 after it\)/);
+  assert.match(movedLine({ missing: [], moved: [] }, '1 size', 'b.json', 'a.json'), /^moved \| 0 element\(s\) .*nothing moved or resized by 4px or more/);
+  assert.match(movedLine({ missing: [], movedMissing: ['1440x900: an audit has no element boxes'], moved: [] }, '1 size', 'b', 'a'), /^moved \| not compared/);
+});
+
+test('page-audit --before prints the moved line on the r95 pages; a colour-only change moves nothing', { skip: !browser && 'no Chrome or Edge' }, async () => {
+  const { audit, compareAudits, compareLines } = await import('../skills/joedesign/scripts/page-audit.mjs');
+  const out = mkdtempSync(join(tmp, 'titles-'));
+  const run = (name) => audit({ url: pageUrl(name), sizes: [[1440, 900], [390, 844]], scroll: [0], out, name: name.replace('.html', ''), dpr: 1, settle: 200 });
+  const lines = compareLines(compareAudits(await run('titles-before.html'), await run('titles-after.html')), 2, 'b.json', 'a.json');
+  assert.match(lines[0], /^hierarchy \| unchanged \|/);
+  assert.match(lines[3], /^moved \| 2 element\(s\) \|.*"Categories" h2 resized .*"Stories" section moved down 12px at 1440x900, 390x844/);
+  const local = compareLines(compareAudits(await run('heads-before.html'), await run('heads-local.html')), 2, 'b.json', 'a.json');
+  assert.match(local[3], /^moved \| 0 element\(s\) \|/);
+});

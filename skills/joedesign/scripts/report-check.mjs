@@ -61,6 +61,20 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 
+// page-audit's own comparison, so a copied compare line can be checked against the audits it cites (absent in a
+// copy of this script alone: then the lines are read as written)
+let audits = null;
+try { audits = await import('./page-audit.mjs'); } catch { /* report-check copied without page-audit */ }
+const flat = (s) => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+// an audit JSON named in a report line, from the folders the report may be read in: the report's own folder, the
+// project, the current folder
+function readAudit(p, options = {}) {
+  for (const base of [...(options.bases || []), options.project, process.cwd()].filter(Boolean)) {
+    try { return JSON.parse(readFileSync(resolve(base, p), 'utf8')); } catch { /* next */ }
+  }
+  return null;
+}
+
 const NONE_RAN = /design checks?:\s*none ran|디자인 검사\s*[:：]\s*(?:실행\s*안\s*함|없음|돌리지\s*않음)/i;
 const STAMP_LINE = /^report-check: ok (\d[\d,]*) chars ([0-9a-f]{8})(?: none-ran)?(?: open \d+)?\s*$/;
 export function normalize(text) {
@@ -284,7 +298,9 @@ export function check(text) {
       }
       if (DISPLAY_SAME.test(raw)) displaySame = true;
       if (PENDING.test(raw) && !NO_PENDING.test(raw)) pending = true;
-      if (!relocateAt && sentences(raw.replaceAll('`', '')).some((x) => RELOCATE.test(x) && !RELOCATE_NOT_UI.test(x))) relocateAt = no;
+      // page-audit's own compare lines (`moved | ...`) are measurements, not a sentence about moving something
+      const machine = /^(?:moved|hierarchy|assets|tokens)$/i.test((cellsOf(raw) || [''])[0]);
+      if (!relocateAt && !machine && sentences(raw.replaceAll('`', '')).some((x) => RELOCATE.test(x) && !RELOCATE_NOT_UI.test(x))) relocateAt = no;
     }
     const cells = cellsOf(raw);
     if (cells) {
@@ -681,6 +697,42 @@ export function analyze(text, options = {}) {
       'that read them (a weight budget for a newly loaded file, every element that uses the token) and re-run each');
   }
 
+  // R18 what moved on screen (2.1.0 round 6): once `page-audit --before` ran, its `moved` line is copied, every
+  // element it names is named in the report's text, and each compare line agrees with the two audits it cites
+  const compareRows = rows.filter((r) => /^(?:hierarchy|assets|tokens|moved)\b/i.test(r.name));
+  const movedRows = compareRows.filter((r) => /^moved\b/i.test(r.name));
+  if (building && compareRows.length && !movedRows.length) {
+    add(compareRows[0].no, 'R18', compareRows[0].name, 'page-audit --before also prints a `moved` line (elements whose position or ' +
+      'size changed by 4px or more): copy it; an audit from before 2.1.0 round 6 has no element boxes, so run the current page-audit on both states');
+  }
+  for (const r of movedRows) {
+    if (/not\s+compared/i.test(r.cells[1])) { if (building) open.push(['moved', `${r.name}: not compared`]); continue; }
+    const n = Number((r.cells[1].match(/\d+/) || [])[0]);
+    const listed = [...new Set([...last(r).replace(/\(before\s[^)]*\)\s*$/, '').matchAll(/"([^"]{1,60})"/g)].map((m) => m[1]))];
+    const elsewhere = flat(live.filter((_, i) => i + 1 !== r.no).join(' '));
+    const unnamed = listed.filter((x) => !elsewhere.includes(flat(x)));
+    const same = live.findIndex((l) => DISPLAY_SAME.test(l));
+    if (n > 0 && same >= 0) {
+      add(same + 1, 'R18', 'display unchanged', `the moved line measured ${n} element(s) moving or changing size (${listed.slice(0, 3).map((x) => `"${x}"`).join(', ')}): ` +
+        'the display did change; replace the `display unchanged` line with what moved and by how much');
+    }
+    if (n > 0 && unnamed.length) {
+      add(r.no, 'R18', r.name, `the moved line lists ${unnamed.length} element(s) the report's text never names: ` +
+        `${unnamed.map((x) => `"${x}"`).join(', ')}; say what moved or changed size and whether that was meant`);
+    }
+  }
+  for (const r of compareRows) {
+    const cite = last(r).match(/\(before\s+(\S+?),\s+after\s+(\S+?)\)\s*$/);
+    const pair = cite && [readAudit(cite[1], options), readAudit(cite[2], options)];
+    if (!pair || !pair[0] || !pair[1] || !audits) continue; // the cited audits are not here: the line is read as written
+    let want;
+    try { want = audits.compareLines(audits.compareAudits(pair[0], pair[1]), pair[1].sizes.length, cite[1], cite[2]); } catch { continue; }
+    const mine = want.map((l) => l.split('|').map((c) => c.trim())).find((c) => c[0] === r.name.toLowerCase().split(/\s/)[0]);
+    if (mine && flat(mine[1]) !== flat(r.cells[1])) {
+      add(r.no, 'R18', r.name, `this line says \`${r.cells[1]}\` but the audits it cites give \`${mine[1]}\`: copy the line page-audit printed`);
+    }
+  }
+
   // R14 specialist reviews: run with a named file, or not run and open
   const spec = new Map();
   for (const r of rows) for (const [name, re] of SPECIALISTS) if (re.test(r.name)) spec.set(name, r);
@@ -831,6 +883,8 @@ function main(argv) {
     return result.findings.length ? 1 : 0;
   }
   const options = { project: projectDir(project) };
+  const file = args[args.length - 1];
+  if (file) options.bases = [dirname(resolve(file))];
   if (args.length === 2 && args[0] === '--verify') return verify(args[1], options);
   if (args.length !== 1) {
     process.stderr.write('usage: node report-check.mjs [--project DIR] REPORT.md | --verify SENT.md | --audit TASK.md\n');

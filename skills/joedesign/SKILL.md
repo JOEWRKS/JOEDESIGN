@@ -216,6 +216,8 @@ required when the report changes or measures the screen. Visible changes then ne
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
 - Local repair: the `hierarchy` line `page-audit.mjs --before <before audit>` prints; a
   `changed` one is refused. Its `assets`/`tokens` lines, when `changed`, need `affected rows:`.
+- After `--before`, its `moved` line too (elements moved or resized by 4px or more); the text
+  names each element it lists, and `display unchanged` is refused beside a non-zero move (R18).
 Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
 that is uneven (or whose copied tool reading is), a FAIL or not-run critique until a passing
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`

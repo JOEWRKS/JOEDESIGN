@@ -5,6 +5,7 @@ design check results:
 - composition home | read | 390x844, 1440x900 full page | rendered | seen: the statement leads, the grid of six cards follows, the dark band closes the page above the footer (captures home-390x844-full.png, home-1440x900-full.png)
 - page-audit home | 0 findings | 2 sizes x 2 scroll positions | rendered | work/audit/home-audit.json
 - hierarchy | unchanged | 2 sizes | rendered | same as before (before work/audit/before-audit.json, after work/audit/home-audit.json)
+- moved | 0 element(s) | 2 sizes | rendered | nothing moved or resized by 4px or more (before work/audit/before-audit.json, after work/audit/home-audit.json)
 - motion watched hero scrub | issues: stepped | 1440x900 x wheel 100px x 8 | rendered | seen: the frame holds still between notches, then jumps about a seventh of the track on each notch (sheet hero-scrub-sheet.png; moved on 8 of 189 frames)
 
 work kind: local repair

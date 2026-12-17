@@ -1,0 +1,381 @@
+{
+ "url": "pages/titles-after.html",
+ "dpr": 1,
+ "scroll": [
+  0
+ ],
+ "sizes": [
+  {
+   "size": "1440x900",
+   "sections": [
+    {
+     "index": 0,
+     "id": "section.hero",
+     "top": 0,
+     "height": 199,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 1,
+     "id": "section.volume",
+     "top": 199,
+     "height": 226,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 2,
+     "id": "section.categories",
+     "top": 425,
+     "height": 192,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 3,
+     "id": "section.stories",
+     "top": 617,
+     "height": 232,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    }
+   ],
+   "type": [
+    {
+     "px": 96,
+     "count": 1,
+     "sample": "Volume 04",
+     "weight": "700"
+    },
+    {
+     "px": 72,
+     "count": 1,
+     "sample": "Winter Structure",
+     "weight": "700"
+    },
+    {
+     "px": 48,
+     "count": 2,
+     "sample": "Categories",
+     "weight": "700"
+    }
+   ],
+   "assets": [],
+   "tokens": {},
+   "boxes": [
+    {
+     "key": "section|Winter Structure|1",
+     "tag": "section",
+     "name": "Winter Structure",
+     "x": 0,
+     "y": 0,
+     "w": 1440,
+     "h": 199
+    },
+    {
+     "key": "h1|Winter Structure|1",
+     "tag": "h1",
+     "name": "Winter Structure",
+     "x": 32,
+     "y": 32,
+     "w": 1376,
+     "h": 79
+    },
+    {
+     "key": "p|New knits for the|1",
+     "tag": "p",
+     "name": "New knits for the",
+     "x": 32,
+     "y": 127,
+     "w": 1376,
+     "h": 24
+    },
+    {
+     "key": "section|Volume 04|1",
+     "tag": "section",
+     "name": "Volume 04",
+     "x": 0,
+     "y": 199,
+     "w": 1440,
+     "h": 226
+    },
+    {
+     "key": "h2|Volume 04|1",
+     "tag": "h2",
+     "name": "Volume 04",
+     "x": 32,
+     "y": 231,
+     "w": 1376,
+     "h": 106
+    },
+    {
+     "key": "p|The winter issue.|1",
+     "tag": "p",
+     "name": "The winter issue.",
+     "x": 32,
+     "y": 353,
+     "w": 1376,
+     "h": 24
+    },
+    {
+     "key": "section|Categories|1",
+     "tag": "section",
+     "name": "Categories",
+     "x": 0,
+     "y": 425,
+     "w": 1440,
+     "h": 192
+    },
+    {
+     "key": "h2|Categories|1",
+     "tag": "h2",
+     "name": "Categories",
+     "x": 32,
+     "y": 457,
+     "w": 1376,
+     "h": 72
+    },
+    {
+     "key": "p|Knits, coats, scarves.|1",
+     "tag": "p",
+     "name": "Knits, coats, scarves.",
+     "x": 32,
+     "y": 545,
+     "w": 1376,
+     "h": 24
+    },
+    {
+     "key": "section|Stories|1",
+     "tag": "section",
+     "name": "Stories",
+     "x": 0,
+     "y": 617,
+     "w": 1440,
+     "h": 232
+    },
+    {
+     "key": "h2|Stories|1",
+     "tag": "h2",
+     "name": "Stories",
+     "x": 32,
+     "y": 649,
+     "w": 1376,
+     "h": 72
+    },
+    {
+     "key": "p|From the studio.|1",
+     "tag": "p",
+     "name": "From the studio.",
+     "x": 32,
+     "y": 737,
+     "w": 1376,
+     "h": 24
+    },
+    {
+     "key": "p|Read the journal.|1",
+     "tag": "p",
+     "name": "Read the journal.",
+     "x": 32,
+     "y": 777,
+     "w": 1376,
+     "h": 24
+    }
+   ]
+  },
+  {
+   "size": "390x844",
+   "sections": [
+    {
+     "index": 0,
+     "id": "section.hero",
+     "top": 0,
+     "height": 278,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 1,
+     "id": "section.volume",
+     "top": 278,
+     "height": 331,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 2,
+     "id": "section.categories",
+     "top": 610,
+     "height": 192,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    },
+    {
+     "index": 3,
+     "id": "section.stories",
+     "top": 802,
+     "height": 232,
+     "bg": "rgb(255,255,255)",
+     "side": "none",
+     "aspect": 0,
+     "columns": 1
+    }
+   ],
+   "type": [
+    {
+     "px": 96,
+     "count": 1,
+     "sample": "Volume 04",
+     "weight": "700"
+    },
+    {
+     "px": 72,
+     "count": 1,
+     "sample": "Winter Structure",
+     "weight": "700"
+    },
+    {
+     "px": 48,
+     "count": 2,
+     "sample": "Categories",
+     "weight": "700"
+    }
+   ],
+   "assets": [],
+   "tokens": {},
+   "boxes": [
+    {
+     "key": "section|Winter Structure|1",
+     "tag": "section",
+     "name": "Winter Structure",
+     "x": 0,
+     "y": 0,
+     "w": 390,
+     "h": 278
+    },
+    {
+     "key": "h1|Winter Structure|1",
+     "tag": "h1",
+     "name": "Winter Structure",
+     "x": 32,
+     "y": 32,
+     "w": 326,
+     "h": 158
+    },
+    {
+     "key": "p|New knits for the|1",
+     "tag": "p",
+     "name": "New knits for the",
+     "x": 32,
+     "y": 206,
+     "w": 326,
+     "h": 24
+    },
+    {
+     "key": "section|Volume 04|1",
+     "tag": "section",
+     "name": "Volume 04",
+     "x": 0,
+     "y": 278,
+     "w": 390,
+     "h": 331
+    },
+    {
+     "key": "h2|Volume 04|1",
+     "tag": "h2",
+     "name": "Volume 04",
+     "x": 32,
+     "y": 310,
+     "w": 326,
+     "h": 211
+    },
+    {
+     "key": "p|The winter issue.|1",
+     "tag": "p",
+     "name": "The winter issue.",
+     "x": 32,
+     "y": 538,
+     "w": 326,
+     "h": 24
+    },
+    {
+     "key": "section|Categories|1",
+     "tag": "section",
+     "name": "Categories",
+     "x": 0,
+     "y": 610,
+     "w": 390,
+     "h": 192
+    },
+    {
+     "key": "h2|Categories|1",
+     "tag": "h2",
+     "name": "Categories",
+     "x": 32,
+     "y": 642,
+     "w": 326,
+     "h": 72
+    },
+    {
+     "key": "p|Knits, coats, scarves.|1",
+     "tag": "p",
+     "name": "Knits, coats, scarves.",
+     "x": 32,
+     "y": 730,
+     "w": 326,
+     "h": 24
+    },
+    {
+     "key": "section|Stories|1",
+     "tag": "section",
+     "name": "Stories",
+     "x": 0,
+     "y": 802,
+     "w": 390,
+     "h": 232
+    },
+    {
+     "key": "h2|Stories|1",
+     "tag": "h2",
+     "name": "Stories",
+     "x": 32,
+     "y": 834,
+     "w": 326,
+     "h": 72
+    },
+    {
+     "key": "p|From the studio.|1",
+     "tag": "p",
+     "name": "From the studio.",
+     "x": 32,
+     "y": 922,
+     "w": 326,
+     "h": 24
+    },
+    {
+     "key": "p|Read the journal.|1",
+     "tag": "p",
+     "name": "Read the journal.",
+     "x": 32,
+     "y": 962,
+     "w": 326,
+     "h": 24
+    }
+   ]
+  }
+ ]
+}
