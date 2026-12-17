@@ -98,23 +98,35 @@ of a visual composition. Unestablished local-repair conditions use the new/mater
 route. Continue independent authorized work without expanding an unproved direction.
 
 **A request for a new direction** (the user asks to recompose a region, or calls it
-too ordinary next to references) is answered with a different structure, not new
-values inside the old one. Do these steps in order before writing any check or record:
-1. Suspend the old composition rules for that region. In the rule-coverage table, mark
-   each layout, hierarchy, spacing and size rule for the region's sections as
-   `suspended for <scope>`. Token, accessibility, content and function rules stay in force.
-2. Build two or three candidates that differ from the original and from each other in
-   structure. Structure means grid or column count, reading order, the scale
-   relationship between image and text, or section rhythm. Each candidate takes its
-   structure from one relationship observed in a reference, and names that relationship.
-3. Capture each candidate beside the original at a wide and a narrow size. If the
-   original and a candidate read as the same layout once the two captures are scaled
-   down side by side, that candidate does not count.
-4. Show the captures to the user. Recommend one and stop.
+too ordinary next to references) is answered with a different structure, type and
+image treatment, not new values inside the old ones. Do these steps in order before
+writing any check or record:
+1. Suspend the old rules for that region. In the rule-coverage table, mark each of the
+   region's layout, hierarchy, spacing and size rules, and its type-family, weight and
+   display-face rules, as `suspended for <scope>`. Accessibility floors stay in force:
+   minimum text size, contrast and target size. Colour tokens, content rules and
+   function rules also stay in force.
+2. Build two or three candidates that differ from the original and from each other.
+   Each candidate takes one relationship observed in a reference, names it, and carries
+   it through three things:
+   - Structure: grid or column count, reading order, the scale relationship between
+     image and text, or section rhythm.
+   - Type voice: family, weight and display face, chosen to fit that reference. An art
+     or display face for headings counts; the body face may stay.
+   - Image treatment: how the existing images are cropped, scaled and paired. Write down
+     any shot the direction needs that the project does not have, and tie each one to
+     the reference frame it comes from.
+   If a face or shot cannot be used under the project's limits (no downloads, existing
+   assets only), show the nearest available one and label it as a stand-in.
+3. Capture each candidate beside the original at a wide and a narrow size. A candidate
+   does not count if it reads as the original's layout or type once the two captures are
+   scaled down side by side.
+4. Show the captures to the user. With them, show each candidate's needed faces and
+   shots, and any stand-ins. Recommend one and stop.
 
 Only the chosen candidate gets rule-coverage rows, checks and records. The report opens
-with one line on how its structure differs from the original. Check results come after
-that line.
+with one line on how its structure, type and image treatment differ from the original.
+Check results come after that line.
 
 ## Execute the applicable stages
 
