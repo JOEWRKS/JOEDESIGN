@@ -417,3 +417,34 @@ test('page-audit --before prints the moved line on the r95 pages; a colour-only 
   const local = compareLines(compareAudits(await run('heads-before.html'), await run('heads-local.html')), 2, 'b.json', 'a.json');
   assert.match(local[3], /^moved \| 0 element\(s\) \|/);
 });
+
+// Fixed CDP port (2026-12-18): runs r8-r10 could not keep an environment's named CDP port
+// because launch() always passed port 0, and copied the script to patch it.
+test('cdpPort reads JOEDESIGN_CDP_PORT and refuses non-ports', async () => {
+  const { cdpPort } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
+  assert.equal(cdpPort({}), 0);
+  assert.equal(cdpPort({ JOEDESIGN_CDP_PORT: '' }), 0);
+  assert.equal(cdpPort({ JOEDESIGN_CDP_PORT: '9438' }), 9438);
+  for (const bad of ['0', '70000', 'abc', '94.5']) assert.throws(() => cdpPort({ JOEDESIGN_CDP_PORT: bad }));
+});
+
+test('launch listens on the requested CDP port', async (t) => {
+  const { launch, findBrowser } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
+  try { findBrowser(); } catch { t.skip('no Chrome or Edge'); return; }
+  const net = await import('node:net');
+  const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const browser = await launch(undefined, port);
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+    assert.equal(res.ok, true);
+  } finally { await browser.close(); }
+});
+
+test('launch refuses a fixed CDP port another debugger already holds', async (t) => {
+  const { launch, findBrowser } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
+  try { findBrowser(); } catch { t.skip('no Chrome or Edge'); return; }
+  const net = await import('node:net');
+  const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const first = await launch(undefined, port);
+  try { await assert.rejects(launch(undefined, port), /already in use/); } finally { await first.close(); }
+});

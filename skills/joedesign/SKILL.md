@@ -122,7 +122,11 @@ writing any check or record:
    does not count if it reads as the original's layout or type once the two captures are
    scaled down side by side.
 4. Show the captures to the user. With them, show each candidate's needed faces and
-   shots, and any stand-ins. Recommend one and stop.
+   shots, and any stand-ins. Recommend one and stop. Base the recommendation on how well
+   the candidate answers the user's complaint and carries its reference relationship.
+   Do not base it on how little it needs: list the cost (new faces, shots, product
+   re-entry) beside the recommendation as a separate line. A candidate is not recommended
+   because it needs nothing new.
 
 Only the chosen candidate gets rule-coverage rows, checks and records. The report opens
 with one line on how its structure, type and image treatment differ from the original.
@@ -302,7 +306,9 @@ same request to `scripts/capture-cdp.mjs`, which drives an installed Chrome or E
 headless over the DevTools protocol (`CHROME_PATH`, else the usual install paths;
 Node 22+). That script also takes full-page captures directly (`--url <local preview>
 --sizes 1024x768,360x640 --dpr 2 --out <dir>`). Neither installs anything; `doctor`
-reports which route is available.
+reports which route is available. Where the environment allows only named ports, set
+`JOEDESIGN_CDP_PORT=<port>`: every script that starts a browser then listens there, and
+refuses a port another debugger already holds.
 
 Direct host/browser tools and non-Git projects follow the same operating route,
 recording source → decision → observation → verdict in existing DESIGN/review records;

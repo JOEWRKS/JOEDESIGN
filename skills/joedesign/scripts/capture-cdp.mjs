@@ -12,7 +12,9 @@
 //              one full-page PNG per size and a summary JSON (stylesheets loaded, page errors)
 //
 // Browser: input.browser.executable, else CHROME_PATH, else the usual Chrome/Edge install
-// paths. Headless, a fresh temporary profile, port 0 (never attaches to another debugger).
+// paths. Headless, a fresh temporary profile, port 0 (never attaches to another debugger);
+// JOEDESIGN_CDP_PORT=<port> fixes the port where the environment allows only named ports.
+// Every script that launches a browser (page-audit, filmstrip, sample-pixels) uses it.
 // Only a loopback preview (localhost, 127.0.0.1, [::1]) or a file: page is opened.
 // Reduced motion: `emulate` sets the prefers-reduced-motion media feature (a real
 // emulation); `inject` copies the page's own `prefers-reduced-motion: reduce` rules into a
@@ -74,19 +76,38 @@ export function allowedUrl(url) {
   throw new Error('Collector only operates an explicitly configured local preview');
 }
 
-export async function launch(executable) {
+export function cdpPort(env = process.env) {
+  const raw = env.JOEDESIGN_CDP_PORT;
+  if (raw === undefined || raw === '') return 0;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) throw new Error(`JOEDESIGN_CDP_PORT is not a port number: ${raw}`);
+  return n;
+}
+
+export async function launch(executable, requestedPort = cdpPort()) {
   if (typeof WebSocket !== 'function') throw new Error('Node 22 or later is needed (global WebSocket)');
   const exe = findBrowser(executable);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'joedesign-cdp-'));
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  if (requestedPort) {
+    // never attach to a debugger that is already listening on the fixed port
+    const busy = await fetch(`http://127.0.0.1:${requestedPort}/json/version`).then(() => true, () => false);
+    if (busy) throw new Error(`CDP port ${requestedPort} is already in use`);
+  }
+  const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${requestedPort}`, `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let port;
   for (let i = 0; i < 100 && !port; i += 1) {
     try {
-      port = Number(fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\s+/)[0]);
-    } catch { await sleep(150); }
+      if (requestedPort) {
+        // a fixed port: Chrome may not write DevToolsActivePort, so ask the port itself
+        if ((await fetch(`http://127.0.0.1:${requestedPort}/json/version`)).ok) port = requestedPort;
+      } else {
+        port = Number(fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\s+/)[0]);
+      }
+    } catch { /* not up yet */ }
+    if (!port) await sleep(150);
   }
-  if (!port) { proc.kill(); throw new Error('browser did not start (no DevToolsActivePort)'); }
+  if (!port) { proc.kill(); throw new Error(requestedPort ? `browser did not start (port ${requestedPort} not answering)` : 'browser did not start (no DevToolsActivePort)'); }
   const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
   return {
     product: version.Browser,
