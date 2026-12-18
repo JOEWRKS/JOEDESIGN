@@ -124,10 +124,16 @@ writing any check or record:
    it stays close to its reference. At least one is `pushed`: it takes its relationship
    past the reference, with type at poster scale or an extreme face, crops that cut the
    subject, or a grid that breaks. Accessibility floors still hold. A set in which every
-   candidate is equally restrained does not count.
+   candidate is equally restrained does not count. A `pushed` candidate changes its
+   structure as well as its type: the original's blocks in the original's arrangement
+   with larger headings are not pushed. Before building it, write down each break it
+   makes on purpose (which edge, crop or column breaks, and the rule it follows instead).
 3. Capture each candidate beside the original at a wide and a narrow size. A candidate
    does not count if it reads as the original's layout or type once the two captures are
-   scaled down side by side.
+   scaled down side by side. Look at each full-size capture for breaks nobody wrote
+   down: empty cells, tiles or edges that do not line up, text cut off or covering
+   another element, rows of mismatched height. Fix each one, or give it its written
+   rule. A candidate with an unwritten break is not shown.
 4. Show the captures to the user. With them, show each candidate's needed faces and
    shots, and any stand-ins. Recommend one and stop. Base the recommendation on how well
    the candidate answers the user's complaint and carries its reference relationship.
