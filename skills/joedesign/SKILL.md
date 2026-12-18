@@ -117,7 +117,14 @@ writing any check or record:
      any shot the direction needs that the project does not have, and tie each one to
      the reference frame it comes from.
    If a face or shot cannot be used under the project's limits (no downloads, existing
-   assets only), show the nearest available one and label it as a stand-in.
+   assets only), show the nearest available one and label it as a stand-in. Prefer a
+   face the project can ship (already in it, or one whose licence allows bundling) over
+   a face that is only installed on this machine.
+   Spread the candidates in intensity and label each one. At least one is `faithful`:
+   it stays close to its reference. At least one is `pushed`: it takes its relationship
+   past the reference, with type at poster scale or an extreme face, crops that cut the
+   subject, or a grid that breaks. Accessibility floors still hold. A set in which every
+   candidate is equally restrained does not count.
 3. Capture each candidate beside the original at a wide and a narrow size. A candidate
    does not count if it reads as the original's layout or type once the two captures are
    scaled down side by side.
