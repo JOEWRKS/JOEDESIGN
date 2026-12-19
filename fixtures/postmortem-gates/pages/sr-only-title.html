@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>screen-reader-only titles are not clipped text</title>
+<style>
+* { box-sizing: border-box; margin: 0; } body { font: 16px/24px system-ui, sans-serif; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+header { height: 64px; padding: 20px 16px; } main { height: 1600px; padding: 16px; }
+</style></head>
+<body><header><h1 class="sr-only">Shop Name Home</h1><span>Brand</span></header>
+<main><h2 class="vh">Visually hidden section heading</h2><p>Visible text that fits.</p></main></body></html>

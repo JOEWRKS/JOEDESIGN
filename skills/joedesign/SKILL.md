@@ -139,13 +139,16 @@ writing any check or record:
    candidate is equally restrained does not count. A `pushed` candidate changes its
    structure as well as its type: the original's blocks in the original's arrangement
    with larger headings are not pushed. Before building it, write down each break it
-   makes on purpose (which edge, crop or column breaks, and the rule it follows instead).
+   makes on purpose (which edge, crop or column breaks, and the rule it follows instead)
+   and the reference frame where that break appears. A break with no reference frame,
+   such as a ragged edge or uneven row marked "allowed", is not a written break.
 3. Capture each candidate beside the original at a wide and a narrow size. A candidate
    does not count if it reads as the original's layout or type once the two captures are
    scaled down side by side. Look at each full-size capture for breaks nobody wrote
    down: empty cells, tiles or edges that do not line up, text cut off or covering
-   another element, rows of mismatched height. Fix each one, or give it its written
-   rule. A candidate with an unwritten break is not shown.
+   another element, rows of mismatched height. Fix each one, or point to the break
+   written before building that covers it. A rule written after the capture to permit
+   a break found in it does not count. A candidate with an unwritten break is not shown.
 4. Show the captures to the user. With them, show each candidate's needed faces and
    shots, any stand-ins, and the rejection list from step 2. Recommend one and stop.
    Base the recommendation on how well the candidate answers the user's complaint and

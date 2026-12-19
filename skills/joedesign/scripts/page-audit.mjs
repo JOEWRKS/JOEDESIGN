@@ -88,12 +88,19 @@ export const CLIP_JS = `(() => {
     }
     list.push({ by: 'viewport', l: 0, r: W, t: -1e9, b: 1e9, y: false });
     return list; };
+  // The visually-hidden pattern: a box of 1px or less that hides its overflow, or clip: rect(0 0 0 0).
+  const srOnly = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const s = getComputedStyle(n), b = n.getBoundingClientRect();
+      if (/rect\\(0(px)?,? ?0(px)?,? ?0(px)?,? ?0(px)?\\)/.test(s.clip || '')) return true;
+      if (b.width <= 1 && b.height <= 1 && (/hidden|clip/.test(s.overflowX) || /hidden|clip/.test(s.overflowY))) return true;
+    } return false; };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent.replace(/\\s+/g, ' ').trim();
     if (!text || !node.parentElement) continue;
     const ps = getComputedStyle(node.parentElement);
     if (ps.visibility === 'hidden' || parseFloat(ps.opacity) === 0 || node.parentElement.closest('[hidden],[aria-hidden="true"],script,style,noscript')) continue;
+    if (srOnly(node.parentElement)) continue; // visually hidden on purpose (screen-reader text), not cut
     const range = document.createRange(); range.selectNodeContents(node);
     const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < H);
     if (!rects.length) continue;

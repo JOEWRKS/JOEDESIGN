@@ -253,7 +253,7 @@ test('defects 1, 6, 7: box checks pass every defect page; page-audit finds each 
     assert.equal(r.sizes[0].captures[0].kind, 'full page');
     if (name === 'search-hidden.html') assert.deepEqual(narrow.reach.map((x) => x.href), ['fn:search']);
   }
-  for (const name of ['rhythm-varied.html', 'nav-menu.html', 'search-in-menu.html', 'title-inset.html']) {
+  for (const name of ['rhythm-varied.html', 'nav-menu.html', 'search-in-menu.html', 'title-inset.html', 'sr-only-title.html']) {
     const r = await run(name);
     assert.equal(r.findings, 0, `${name}: ${JSON.stringify(r.sizes.map((s) => [s.rhythm, s.clip, s.reach]))}`);
   }
