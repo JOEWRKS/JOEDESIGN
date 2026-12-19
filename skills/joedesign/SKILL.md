@@ -112,8 +112,15 @@ writing any check or record:
    candidate is checked against that list; a candidate that repeats a rejected treatment
    (a colour weight, face, density or composition the user turned down) is not shown.
    Build two or three candidates that differ from the original and from each other.
-   Each candidate takes one relationship observed in a reference, names it, and carries
-   it through three things:
+   Each candidate comes from a different style family (for example editorial,
+   brutalist, neo-brutalist, glass, 3D or kinetic type), named, with at least one
+   reference of that family inspected; the user's named families come first. Two
+   candidates from one family, or from one reference pool that differ only in face,
+   size or arrangement, count as one candidate. If no reference of a needed family has
+   been inspected, collect one before building. Note each family's known risk next to
+   the project (a dated trend, a look the user has rejected) beside its candidate.
+   Each candidate takes one relationship observed in its reference, names it, and
+   carries it through three things:
    - Structure: grid or column count, reading order, the scale relationship between
      image and text, or section rhythm.
    - Type voice: family, weight and display face, chosen to fit that reference. An art
