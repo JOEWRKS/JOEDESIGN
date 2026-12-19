@@ -111,7 +111,8 @@ writing any check or record:
    not only those in a rejections section, and list them with their source. Each
    candidate is checked against that list; a candidate that repeats a rejected treatment
    (a colour weight, face, density or composition the user turned down) is not shown.
-   Build two or three candidates that differ from the original and from each other.
+   Build two or three candidates that differ from the original and from each other;
+   when the user names more families than three, build one per named family instead.
    Each candidate comes from a different style family (for example editorial,
    brutalist, neo-brutalist, glass, 3D or kinetic type), named, with at least one
    reference of that family inspected; the user's named families come first. Two
@@ -149,8 +150,10 @@ writing any check or record:
    another element, rows of mismatched height. Fix each one, or point to the break
    written before building that covers it. A rule written after the capture to permit
    a break found in it does not count. A candidate with an unwritten break is not shown.
-4. Show the captures to the user. With them, show each candidate's needed faces and
-   shots, any stand-ins, and the rejection list from step 2. Recommend one and stop.
+4. Show the captures to the user. With them, show each candidate's written breaks,
+   each with its reference frame (a candidate whose visible break has no listed frame
+   is not shown), its needed faces and shots, any stand-ins, and the rejection list
+   from step 2. Recommend one and stop.
    Base the recommendation on how well the candidate answers the user's complaint and
    carries its reference relationship.
    Do not base it on how little it needs: list the cost (new faces, shots, product
