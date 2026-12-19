@@ -106,7 +106,12 @@ writing any check or record:
    display-face rules, as `suspended for <scope>`. Accessibility floors stay in force:
    minimum text size, contrast and target size. Colour tokens, content rules and
    function rules also stay in force.
-2. Build two or three candidates that differ from the original and from each other.
+2. Collect every visual rejection or correction the user has recorded for this project
+   (rejection tables, decision status lines in DESIGN, TASK entries, quoted user words),
+   not only those in a rejections section, and list them with their source. Each
+   candidate is checked against that list; a candidate that repeats a rejected treatment
+   (a colour weight, face, density or composition the user turned down) is not shown.
+   Build two or three candidates that differ from the original and from each other.
    Each candidate takes one relationship observed in a reference, names it, and carries
    it through three things:
    - Structure: grid or column count, reading order, the scale relationship between
@@ -135,8 +140,9 @@ writing any check or record:
    another element, rows of mismatched height. Fix each one, or give it its written
    rule. A candidate with an unwritten break is not shown.
 4. Show the captures to the user. With them, show each candidate's needed faces and
-   shots, and any stand-ins. Recommend one and stop. Base the recommendation on how well
-   the candidate answers the user's complaint and carries its reference relationship.
+   shots, any stand-ins, and the rejection list from step 2. Recommend one and stop.
+   Base the recommendation on how well the candidate answers the user's complaint and
+   carries its reference relationship.
    Do not base it on how little it needs: list the cost (new faces, shots, product
    re-entry) beside the recommendation as a separate line. A candidate is not recommended
    because it needs nothing new.
