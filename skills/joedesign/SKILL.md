@@ -74,7 +74,10 @@ report, per element: `before: element | content shown | route` and `after: ...`
 (`hidden` when gone). A differing pair is recorded as above; a match is a design
 decision; a differing pair the approved definition already decided ends its after
 line with `decided in rev N DEC-xxx` (that revision and decision or record ID) and is
-not pending. If the user's own request is that
+not pending. A value the definition delegates to design (a length, count, size or
+timing) is a design choice only while the decided behavior still exists; a value that
+removes or inverts it (0, none, hidden, off, disabled at some sizes) is `product decision
+pending`, recorded and routed like any other. If the user's own request is that
 behavior, build what the user specified and keep its product record pending: the
 definition is extended in JOEFLOW, not by code or DESIGN.md, and any part of the
 behavior the user did not specify is a product question for that re-entry, not a
@@ -207,7 +210,11 @@ Check results come after that line.
    inherited without a recorded comparison is not spot-checked. Keep one row per rule:
    a revision that extends a rule to new screens or states adds them to that row's
    Layouts, Sizes and States (a changed threshold is amended in its Rule cell, with the
-   revision), not a new row. After any change, re-run every row whose layouts the
+   revision), not a new row. A decision that removes, replaces or withdraws a behavior
+   names the rows it affects (`Affected rows: H1, S1`, or `none — <why>`); each is amended
+   (new rule or threshold, with the decision's ID, re-run) or its Result cell says
+   `superseded by Dn`. A superseded row never counts as passed and is not re-run.
+   After any change, re-run every row whose layouts the
    changed files render, whichever revision added it. A row counts only with at least
    one full-screen capture per size it covers, named in its Spot check cell or the TASK
    entry its Result links: counts and boxes alone do not show a broken layout.
@@ -290,7 +297,7 @@ that is uneven (or whose copied tool reading is), a FAIL or not-run critique unt
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
 ID with no results line, and `design checks: none ran` on changed visible files (` none-ran
 open 1`). Shot map rows need a reference file or URL and a time. `--project` adds the REACH
-row and Dn-rule-row checks and refuses a second zero-check visible turn; `--audit TASK.md`
+row, Dn-rule-row and removing-decision (`Affected rows:`, `superseded by Dn`) checks and refuses a second zero-check visible turn; `--audit TASK.md`
 lists zero-check streaks and stamps that do not verify. The check reads text: it cannot
 prove a person looked. By principle, not by the check: a motion change is watched with
 `scripts/filmstrip.mjs`, generated or re-cut media is mapped shot by shot before it is made,

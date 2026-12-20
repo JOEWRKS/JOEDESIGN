@@ -62,7 +62,10 @@ not listed as resolved or verified. Result links the latest TASK entry; no copie
 One row per rule across revisions: when a revision extends a rule to new screens or
 states, add them to that row's Layouts, Sizes and States lists (mark each addition with
 its revision, e.g. "SCR-003, SCR-004 (Rev 3)"); a changed threshold is amended in the
-Rule cell with its revision. A new row is for a new rule only. After a change, re-run
+Rule cell with its revision. A new row is for a new rule only. A decision that removes,
+replaces or withdraws a behavior carries `Affected rows: <IDs>` (or `none — <why>`);
+each named row is amended with that decision's ID and re-run, or its Result says
+`superseded by Dn` (never counted as passed, not re-run). After a change, re-run
 every row whose Layouts the changed files render, whichever revision added it (a
 shared CSS or token file renders every screen that loads it). A row counts only with at
 least one full-screen capture per size in its Sizes cell, named in its Spot check cell

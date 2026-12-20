@@ -95,7 +95,10 @@ supports a completion claim; exit 3 means the stamp is genuine and the work is n
 complete; the stamp's prefix `report-check: ok <chars> chars <sha8>` is unchanged, so an
 older consumer that matches the prefix still reads it. With `--project DIR` the script
 reads DESIGN.md (a REACH row with a size ≤480; a rule row for each decision Dn the
-report names, or `no rule row: <why>`) and TASK.md (a zero-check visible turn after one
+report names, or `no rule row: <why>`; a decision whose first line removes, replaces,
+withdraws or supersedes something and names another decision or record carries
+`Affected rows:`, and each row it names says `superseded by Dn` in Result or carries Dn;
+a results line for a superseded row is refused) and TASK.md (a zero-check visible turn after one
 is refused). `--audit TASK.md` lists zero-check visible turns, their streaks, and
 stamps whose saved report is missing, unstamped or does not match its text.
 

@@ -484,6 +484,42 @@ function verdictFails(s) {
   return /\b[A-Z]\s*=\s*FAIL\b|\bFAIL(?:ED)?\b/.test(s);
 }
 
+// P4 (2.1.1): a decision that removes, replaces or withdraws a behavior names the rule rows it affects in its own
+// paragraph, `Affected rows: H1, S1` (or `Affected rows: none — <why>`), and each named row is either marked
+// `superseded by Dn` in its Result cell or amended with Dn (the ID in any of its cells, with the re-run in Result).
+// Removal is read from the decision's first line (the `Dn` line), with quoted words and code spans left out:
+// remove(s/d), replace(s/d), withdraw(s/n), supersede(s/d), no longer, is/are hidden, hides, 제거, 삭제, 대체,
+// 없앤/없애/없앰, 철회, 숨긴/숨김. Limits: a removal said in other words ("there is no hold", "set to 0") is not
+// read, so such a decision is checked only when it carries an `Affected rows:` line; only decisions the report
+// names are read (as P2); a row's own Result text is not judged, only the marker or the decision ID.
+const DECISION_REMOVES = /(?<![\w-])(?:remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|withdr(?:aw|aws|awn|ew)|supersed(?:e|es|ed)|no longer|(?:is|are) hidden)(?![\w-])|(?:\uC81C\uAC70|\uC0AD\uC81C|\uB300\uCCB4|\uCCA0\uD68C)(?:\uD55C|\uD588|\uD558\uACE0|\uD558\uBA70|\uD55C\uB2E4|\uB428|\uB41C|\uB410)|\uC5C6\uC564|\uC5C6\uC560|\uC5C6\uC570|\uC228\uAE34|\uC228\uAE40/i;
+// a removal names what it removes: another decision (Dn), a product record (DEC-n, rev N) or a rule row (Rev N)
+const DECISION_REFERS = /(?<![\w-])(?:D\d{1,4}|[A-Z]{2,6}-\d+|rev\s*\d+)(?![\w-])/gi;
+const AFFECTED_IN_DECISION = /(?:^|[\s(;.,])(?:affected rows|\uC601\uD5A5(?:\uBC1B\uB294)?\s*\uD589)\s*[:\uFF1A]\s*([^\n]*)/i;
+const unquoted = (s) => s.replace(/"[^"]*"|\u201C[^\u201D]*\u201D|\u300C[^\u300D]*\u300D|`[^`]*`/g, ' ');
+export function decisionParagraph(design, d) {
+  const lines = String(design).split(/\r?\n/);
+  const i = lines.findIndex((l) => new RegExp(`^${d}\\b`).test(l));
+  if (i < 0) return null;
+  const out = [lines[i]];
+  for (let k = i + 1; k < lines.length; k += 1) {
+    const l = lines[k];
+    if (!l.trim() || HEADING.test(l) || /^\s*\|/.test(l) || /^D\d{1,4}\b/.test(l)) break;
+    out.push(l);
+  }
+  return { first: lines[i], text: out.join('\n') };
+}
+export function decisionAffects(para) {
+  const m = para.text.match(AFFECTED_IN_DECISION);
+  const own = (para.first.match(/^D\d{1,4}/) || [''])[0];
+  const first = unquoted(para.first);
+  const removes = DECISION_REMOVES.test(first) && (first.match(DECISION_REFERS) || []).some((r) => r !== own);
+  if (!m) return { removes, listed: false, ids: [] };
+  const value = m[1].split(/[.(;\u2014]|\s-\s/)[0];
+  const none = /^\s*(?:none|\uC5C6\uC74C)\b/i.test(value);
+  return { removes, listed: true, none, ids: none ? [] : (value.match(/[A-Za-z][\w-]*/g) || []).filter((t) => /\d|^[A-Z]{2,}$/.test(t)) };
+}
+
 // read a project's DESIGN.md and TASK.md once
 const projectCache = new Map();
 export function loadProject(dir) {
@@ -500,11 +536,36 @@ export function loadProject(dir) {
       if (h) inCov = /rule coverage/i.test(h[2]);
       if (!inCov || !line.trim().startsWith('|') || RULE_ROW.test(line.trim())) continue;
       const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-      if (cells.length >= 6 && !/^rule$/i.test(cells[0])) p.rows.push({ rule: cells[0], sizes: cells[4] || '' });
+      if (cells.length >= 6 && !/^rule$/i.test(cells[0])) {
+        p.rows.push({ rule: cells[0], sizes: cells[4] || '', result: cells[cells.length - 1], cells, id: (cells[0].match(/^[^\s(,;:]+/) || [''])[0] });
+      }
     }
   }
   projectCache.set(dir, p);
   return p;
+}
+
+// the saved report a TASK entry names, relative to the TASK file's folder (2.1.1): the first `Report:` label (at a
+// line start or after a space or sentence end) followed by a markdown link (its target is used), a backticked path or
+// a plain path; trailing punctuation, an #anchor and a link title are dropped. Else a `[report](x.md)` / `[보고](x.md)`
+// link, or `보고 [..](x.md)` / `report: [..](x.md)`, anywhere in the entry. Only `.md` paths count.
+function cleanReportPath(p) {
+  let v = String(p || '').trim().replace(/^<|>$/g, '').replace(/#.*$/, '').replace(/[.,;:!?)\]}"'\u3002\uFF0C]+$/, '');
+  try { v = decodeURI(v); } catch { /* keep as written */ }
+  return /\.md$/i.test(v) ? v : null;
+}
+export function reportPath(text) {
+  const line = String(text).match(/(?:^|[\s.;)])Report\s*[:\uFF1A]\s*(.+)$/m);
+  if (line) {
+    const v = line[1].trim();
+    const link = v.match(/\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+["'][^"']*["'])?\s*\)/);
+    const tick = v.match(/`([^`]+)`/);
+    const p = cleanReportPath(link ? link[1] : tick ? tick[1] : v.split(/\s+/)[0]);
+    if (p) return p;
+  }
+  const any = String(text).match(/\[(?:\uBCF4\uACE0|report)\]\(\s*(<[^>]+>|[^)\s]+)/i) ||
+    String(text).match(/(?:^|[\s(])(?:\uBCF4\uACE0|report)\s*[:\uFF1A]?\s*\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)/i);
+  return any ? cleanReportPath(any[1]) : null;
 }
 
 // TASK.md entries: heading, stamp value, visual files named, saved report path
@@ -524,8 +585,7 @@ export function taskEntries(task) {
     const changed = e.lines.filter((l) => /^(?:Changed(?: files)?|Result|\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C|\uBCC0\uACBD \uD30C\uC77C)\s*[:\uFF1A]/i.test(l))
       .map((l) => l.replace(/^(?:Changed(?: files)?|Result|\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C|\uBCC0\uACBD \uD30C\uC77C)\s*[:\uFF1A]/i, '\uC5C5\uB370\uC774\uD2B8 \uD30C\uC77C:'));
     e.visual = visualFiles(changed);
-    const rep = text.match(/^Report\s*[:\uFF1A]\s*`?([^`\s]+\.md)`?/m) || text.match(/\[(?:\uBCF4\uACE0|report)\]\(([^)]+\.md)\)/i);
-    e.report = rep ? rep[1] : null;
+    e.report = reportPath(text);
   }
   return entries;
 }
@@ -764,11 +824,42 @@ export function analyze(text, options = {}) {
       for (const m of prose.matchAll(/(?<![\w-])D(\d{1,4})(?![\w-])/g)) named.add(`D${m[1]}`);
       for (const d of named) {
         if (!project.design.match(new RegExp(`^${d}\\b`, 'm'))) continue; // not a decision of this DESIGN.md
-        const row = project.rows.some((r) => new RegExp(`(?<![\\w-])${d}(?![\\w-])`).test(r.rule));
+        const row = project.rows.some((r) => new RegExp(`(?<![\\w-])${d}(?![\\w-])`).test(r.rule) ||
+          new RegExp(`superseded by\\s+${d}(?![\\w-])`, 'i').test(r.result));
         const para = project.design.split(/\r?\n/).find((l) => new RegExp(`^${d}\\b`).test(l)) || '';
         if (!row && !/no rule row|\uADDC\uCE59\s*\uD589\s*\uC5C6\uC74C/i.test(para)) {
           add(0, 'P2', d, `${d} has no rule-coverage row: add a row naming ${d} (check, sizes, states) or say in the decision ` +
             '`no rule row: <why>`; a decision with no row is unmeasured and its change is not checked again');
+        }
+      }
+      // P4 a removing decision names its affected rows; each is superseded or amended; a superseded row is not reported
+      for (const d of named) {
+        const para = decisionParagraph(project.design, d);
+        if (!para) continue;
+        const a = decisionAffects(para);
+        if (a.removes && !a.listed) {
+          add(0, 'P4', d, `${d} removes, replaces or withdraws a behavior: name the rule rows it affects in the decision, ` +
+            '`Affected rows: <row IDs>` (or `Affected rows: none — <why>`), and mark each `superseded by ' + d + '` in its Result cell ' +
+            `or amend it with ${d} and re-run (removal read from the decision's first line only)`);
+        }
+        for (const id of a.ids) {
+          const r = project.rows.find((x) => x.id === id);
+          if (!r) { add(0, 'P4', `${d} ${id}`, `${d} names affected row ${id}, which is not a Rule coverage row`); continue; }
+          const sup = new RegExp(`superseded by\\s+${d}(?![\\w-])`, 'i').test(r.result);
+          const amended = r.cells.some((c) => new RegExp(`(?<![\\w-])${d}(?![\\w-])`).test(c));
+          if (!sup && !amended) {
+            add(0, 'P4', `${d} ${id}`, `row ${id} is affected by ${d} but still reads as before: mark its Result \`superseded by ${d}\` ` +
+              `(never counted as passed, not re-run) or amend the row with ${d} (new rule or threshold) and re-run it`);
+          }
+        }
+      }
+    }
+    if (project.design) {
+      const gone = new Map(project.rows.map((r) => [r.id, (r.result.match(/superseded by\s+(D\d{1,4})/i) || [])[1]]).filter(([, d]) => d));
+      for (const r of rows) {
+        const id = (r.name.match(/^[^\s(,;:]+/) || [''])[0];
+        if (gone.has(id) && !NOT_RUN.test(r.cells[1]) && !/superseded/i.test(r.cells[1])) {
+          add(r.no, 'P4', id, `row ${id} is superseded by ${gone.get(id)} in DESIGN.md: a superseded row is not re-run or counted as passed; drop this line`);
         }
       }
     }
