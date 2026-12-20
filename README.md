@@ -10,7 +10,7 @@
 
 - **Role:** UI creation, implementation, and design review in Codex and Claude Code.
 - **Operation:** One operating core, with stage-specific role assignments and integrated results.
-- **Version:** **2.0.2** — defined in [VERSION](skills/joedesign/VERSION). Per-version changes: [CHANGELOG (Korean)](CHANGELOG.md).
+- **Version:** **2.1.0** — defined in [VERSION](skills/joedesign/VERSION). Per-version changes: [CHANGELOG (Korean)](CHANGELOG.md).
 - **Use cases:** New UI creation, existing UI extensions and repairs, and design conformance review.
 
 ## 2. Design Purpose
@@ -63,7 +63,7 @@ Each tool works on its own. Automated consumption of review results needs the [p
 
 - **역할:** Codex·Claude Code에서 화면 제작·구현·디자인 검수 지원.
 - **운영:** 단일 코어 아래 단계별 역할 배정 및 결과 통합.
-- **버전:** **2.0.2** — [VERSION](skills/joedesign/VERSION) 기준. 버전별 변경은 [변경 이력](CHANGELOG.md) 참고.
+- **버전:** **2.1.0** — [VERSION](skills/joedesign/VERSION) 기준. 버전별 변경은 [변경 이력](CHANGELOG.md) 참고.
 - **적용 대상:** 신규 화면 제작, 기존 화면 확장·수정, 디자인 기준 준수 검수.
 
 ## 2. 설계 목적

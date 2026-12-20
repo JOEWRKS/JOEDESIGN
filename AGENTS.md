@@ -12,7 +12,8 @@
   - report-check `analyze()` 관문: R8~R16, P1~P3, 도장 접미사 ` none-ran`/` open N`, `--verify` exit 3, `--audit`, `--project`. `seen:`은 파일 이름과 구체적 관찰을 요구, motion watched 결과와 같은 줄 수치가 어긋나면 열림.
   - 새 스크립트 `page-audit.mjs`(검색 등 기능 도달성 포함), `filmstrip.mjs`(휠·스와이프·시간, clip-path 표본).
   - sample-pixels JPEG·WebP와 새 모드, doctor `claims_blocked`.
-  - SKILL.md "Gates" 절, DESIGN 템플릿 REACH 행·Report Form, conformance, CHANGELOG 미게시 절.
+  - SKILL.md "Gates" 절, DESIGN 템플릿 REACH 행·Report Form, conformance.
+  - VERSION 2.1.0, CHANGELOG 2.1.0.
   - 3·4차:
     - R4, R6, R6a, R6b, R16을 지웠다.
     - 관문은 명시적 줄만 읽는다: `work kind:`, 바뀐 파일 줄, 결과 줄, Shot map 표, `affected rows:`, `--project`.
@@ -46,6 +47,7 @@
       - 비교 줄을 인용한 감사 JSON으로 재계산해 대조한다.
     - 규칙 행 check/observed 숫자는 기계 대조가 불가하다고 적었다.
     - 재현 픽스처 d11-moved(titles-*). r95 실물은 로컬에서 거부를 확인했다. 같은 report.md 6차 절.
+- 게시: 사용자 승인("세 툴 2.1.0 게시 (추천)", 2026-12-20, 부모 세션이 직접 받음; ATELIER 이름은 2.0.2에 이미 공개돼 "그대로 게시") 뒤 태그 v2.1.0·Release·개인 설치(evals/v2.1.0-release-20261220/install-receipt.md, 부모 세션이 설치 뒤 작성). 릴리스 노트 evals/v2.1.0-release-20261220/release-notes-v2.1.0.md.
 - 완료 순서: 로컬 커밋까지 한다. push·태그·Release·개인 설치는 부모 세션 재검증과 사용자 승인 뒤에 한다.
 
 ## T045 2.0.2: ATELIER 실사용 마찰 (2026-11-26)
