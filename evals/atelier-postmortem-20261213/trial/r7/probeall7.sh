@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: probeall7.sh r73 r74 ...   (cwd = trial)
-export JD_CAPTURE="file:///$(cygpath -m /d/JOEWRKS/JOEDESIGN/.claude/worktrees/atelier-postmortem-fixes-030ded/skills/joedesign/scripts/capture-cdp.mjs)"
+export JD_CAPTURE="file:///$(cygpath -m "${JOEDESIGN_REPO:?set to the JOEDESIGN checkout}"/skills/joedesign/scripts/capture-cdp.mjs)"
 for r in "$@"; do
   sc=$(python -c "import json;print(json.load(open('key.json'))['$r']['scenario'])")
   n=${r#r}; port=$((8900+n))
