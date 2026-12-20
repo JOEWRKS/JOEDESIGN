@@ -7,6 +7,7 @@
 | 설치 단위 | `skills/joedesign/` 전체 |
 | 스킬 ID·실행 요청 | `joedesign` · `$joedesign` |
 | 버전 원본 | [VERSION](../skills/joedesign/VERSION) |
+| 2.1.1 변경 경계 | report-check `--audit` 보고 경로 읽기(`reportPath`), `--project` P4(행동을 없애는 결정의 `Affected rows:`·`superseded by Dn`), `affected rows:`의 `ID (superseded by Dn)` 항목은 다시 재기 요구에서 빠짐, 위임 값이 행동을 없애면 `product decision pending` |
 | 2.1.0 변경 경계 | report-check 관문 `analyze()`(R8~R15·R17·R18, P1~P3, 도장 접미사 ` none-ran`/` open N`, `--verify` exit 3, `--audit`, `--project`), 새 스크립트 `page-audit.mjs`·`filmstrip.mjs`, sample-pixels JPEG·WebP와 `--ink`, `doctor`의 `claims_blocked`, 새 방향 요청 후보 절차와 `JOEDESIGN_CDP_PORT`. 형식 규칙 R4·R6·R6a·R6b는 삭제. JSON schema/contract 버전 및 과거 증거의 의미 유지([변경 이력](../CHANGELOG.md)) |
 | 2.0.2 변경 경계 | 색·모션 직접 관측 절과 `sample-pixels.mjs`, report-check R3(AC 줄)·R5(`decided in rev N DEC-xxx`), 출처 표 관측 범위 열, 전문 스킬 위치·대체 실행, Playwright 없는 수집기 `capture-cdp.mjs`, 규칙 행 병합·재실행 범위. `doctor`에 `collector` 블록과 `~/.claude/skills` 검색. JSON schema/contract 버전 및 과거 증거의 의미 유지([변경 이력](../CHANGELOG.md)) |
 
@@ -34,7 +35,7 @@ python -B <설치폴더>/scripts/harness_cli.py doctor
 
 | 항목 | 확인·준비 기준 |
 |---|---|
-| `version` | `2.1.0` 및 실제 운영지침 경로 확인 |
+| `version` | `2.1.1` 및 실제 운영지침 경로 확인 |
 | `doctor` | 발견 경로·누락된 전문 스킬 확인. 준비 부족 시 종료코드 2는 정상 진단 결과 |
 | 기본 전문 검수 | `impeccable`, `ui-ux-pro-max`, `web-design-guidelines` 필요 |
 | 추가 전문 검수 | 모션·React 성능 검수에 해당 전문 스킬 준비 |
@@ -73,7 +74,7 @@ Git 저장소 갱신과 설치 폴더 갱신은 별도 절차.
 - 구형 두 패키지 이전: 별도 공개 진입점 `joedesign-harness` 정리 필요.
   현재 운영은 내부 하네스를 포함한 `joedesign` 하나로 통합.
 - 이미 이전한 설치: 과거 이전 작업의 재실행 불필요.
-- 버전 고정: `git pull --ff-only`는 `main` 브랜치 복제본 전제이며 최신 `main`으로 이동. 특정 버전·detached 복제본은 `git fetch --tags; git checkout v2.1.0`.
+- 버전 고정: `git pull --ff-only`는 `main` 브랜치 복제본 전제이며 최신 `main`으로 이동. 특정 버전·detached 복제본은 `git fetch --tags; git checkout v2.1.1`.
 
 ### 백업과 해시 비교
 
