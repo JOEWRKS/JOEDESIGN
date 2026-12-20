@@ -122,7 +122,8 @@ revision and decision or record ID), e.g. `after: account entry | guest menu 로
 Removing or replacing an element (a still for a video, a static block for a pinned one)
 also writes these lines with a fourth cell for the element's behaviour (`pinned hold, card
 shrink (D12–D14)`, `none`), and a line `affected rows: <rule IDs that render it>`, each
-re-run in this report; a behaviour that disappears is a differing pair.
+re-run in this report, except a row the change supersedes, written `PP1 (superseded by D10)`
+in that line: it is not re-run and never counted as passed; a behaviour that disappears is a differing pair.
 
 A report that changes what the screen shows names its work kind in one line (`work kind:
 local repair`, `material`, `new direction`, `review only`, `no visual change`) and its list

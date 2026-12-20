@@ -114,6 +114,18 @@ test('defect 2: low noise — no removal wording, wording only in quotes, a butt
   }
 });
 
+test('defect 4 (behaviour trial): a superseded row named in `affected rows:` is not held open as "not re-run"', () => {
+  const held = (r) => r.open.filter(([n]) => n === 'affected rows').map(([, w]) => w);
+  const plain = report('affected rows: CARD, PLAY\n- CARD card end | 2/2 | 2 sizes x 1 state, light | rendered | not spot-checked\n');
+  assert.ok(held(old.analyze(plain.replace('PLAY', 'PLAY (superseded by D30)'))).includes('PLAY not re-run'), '2.1.0 asks to re-run a superseded row');
+  assert.deepEqual(held(analyze(plain)), ['PLAY not re-run']);
+  assert.deepEqual(held(analyze(plain.replace('PLAY', 'PLAY (superseded by D30)'))), []);
+  assert.deepEqual(held(analyze(plain + '- PLAY | superseded by D30 | - | - | not re-run\n')), []);
+  const dir = project([D12, `${D30}\nAffected rows: PLAY`], { ...ROWS, PLAY: ROWS.PLAY.replace('T10 pass |', 'superseded by D30 |') });
+  assert.deepEqual(held(analyze(plain, { project: dir })), []);
+  assert.deepEqual(held(analyze(report('affected rows: CARD, PLAY (superseded by D30)\n'))), ['CARD not re-run'], 'a neighbour is not exempted');
+});
+
 // defects 2 and 3: the rules in the skill text -----------------------------------------------------------------
 const skillNow = readFileSync(join(root, 'skills', 'joedesign', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
 const skillOld = atTag('skills/joedesign/SKILL.md').toString().replace(/\s+/g, ' ');

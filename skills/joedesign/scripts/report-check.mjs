@@ -729,10 +729,17 @@ export function analyze(text, options = {}) {
     }
   }
 
-  // R5+ `affected rows:` names rule rows; each one is re-run with its own results line
+  // R5+ `affected rows:` names rule rows; each one is re-run with its own results line, except a row the change
+  // supersedes (`PP1 (superseded by D10)` in the report, or `superseded by Dn` in its DESIGN.md Result cell with
+  // --project): a superseded row is not re-run and never counted as passed (2.1.1, P4)
   const aff = live.map((l) => l.match(AFFECTED_LINE)).find(Boolean);
   if (aff && !/^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1])) {
-    for (const id of aff[1].split(/[\s,\u00B7\u3001;]+/).map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x))) {
+    const ids = aff[1].replace(/\(\s*superseded by[^)]*\)/gi, ' ').split(/[\s,\u00B7\u3001;]+/)
+      .map((x) => x.replace(/[^\w-]/g, '')).filter((x) => /^[A-Z][A-Z0-9-]{1,14}$/.test(x) && !/^D\d{1,4}$/.test(x));
+    const superseded = (id) => live.some((l) => new RegExp(`(?<![\\w-])${id}(?![\\w-])\\s*[(|:\\u2014-]?\\s*superseded by\\s+D\\d{1,4}`, 'i').test(l)) ||
+      (project && project.rows.some((r) => r.id === id && /superseded by\s+D\d{1,4}/i.test(r.result)));
+    for (const id of ids) {
+      if (superseded(id)) continue;
       if (!rows.some((r) => r.name.split(/[\s(]/).includes(id) || r.name.startsWith(id))) open.push(['affected rows', `${id} not re-run`]);
     }
   }
@@ -859,7 +866,7 @@ export function analyze(text, options = {}) {
       for (const r of rows) {
         const id = (r.name.match(/^[^\s(,;:]+/) || [''])[0];
         if (gone.has(id) && !NOT_RUN.test(r.cells[1]) && !/superseded/i.test(r.cells[1])) {
-          add(r.no, 'P4', id, `row ${id} is superseded by ${gone.get(id)} in DESIGN.md: a superseded row is not re-run or counted as passed; drop this line`);
+          add(r.no, 'P4', id, `row ${id} is superseded by ${gone.get(id)} in DESIGN.md: a superseded row is not re-run or counted as passed; drop this line or write it in \`affected rows:\` as \`${id} (superseded by ${gone.get(id)})\``);
         }
       }
     }

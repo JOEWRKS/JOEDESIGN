@@ -98,7 +98,9 @@ reads DESIGN.md (a REACH row with a size ≤480; a rule row for each decision Dn
 report names, or `no rule row: <why>`; a decision whose first line removes, replaces,
 withdraws or supersedes something and names another decision or record carries
 `Affected rows:`, and each row it names says `superseded by Dn` in Result or carries Dn;
-a results line for a superseded row is refused) and TASK.md (a zero-check visible turn after one
+a results line for a superseded row is refused unless it reads superseded or not run; an
+`affected rows:` entry written `ID (superseded by Dn)`, or a row superseded in DESIGN.md, needs
+no results line) and TASK.md (a zero-check visible turn after one
 is refused). `--audit TASK.md` lists zero-check visible turns, their streaks, and
 stamps whose saved report is missing, unstamped or does not match its text.
 

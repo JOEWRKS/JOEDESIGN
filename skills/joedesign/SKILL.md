@@ -213,7 +213,8 @@ Check results come after that line.
    revision), not a new row. A decision that removes, replaces or withdraws a behavior
    names the rows it affects (`Affected rows: H1, S1`, or `none — <why>`); each is amended
    (new rule or threshold, with the decision's ID, re-run) or its Result cell says
-   `superseded by Dn`. A superseded row never counts as passed and is not re-run.
+   `superseded by Dn`. A superseded row never counts as passed and is not re-run: a report's
+   `affected rows:` line writes it `PP1 (superseded by Dn)` and gives it no results line.
    After any change, re-run every row whose layouts the
    changed files render, whichever revision added it. A row counts only with at least
    one full-screen capture per size it covers, named in its Spot check cell or the TASK
@@ -295,7 +296,7 @@ required when the report changes or measures the screen. Visible changes then ne
 Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
 that is uneven (or whose copied tool reading is), a FAIL or not-run critique until a passing
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
-ID with no results line, and `design checks: none ran` on changed visible files (` none-ran
+ID with no results line (not one written `ID (superseded by Dn)`), and `design checks: none ran` on changed visible files (` none-ran
 open 1`). Shot map rows need a reference file or URL and a time. `--project` adds the REACH
 row, Dn-rule-row and removing-decision (`Affected rows:`, `superseded by Dn`) checks and refuses a second zero-check visible turn; `--audit TASK.md`
 lists zero-check streaks and stamps that do not verify. The check reads text: it cannot
