@@ -300,20 +300,29 @@ export function movedElements(before, after) {
 }
 
 // elements that were on screen and no longer are (2.1.4): the outermost ones, after setting aside one appeared element
-// of the same tag per gone element (a reworded heading reads as gone + appeared, and nothing was lost)
+// per gone element: the same name under any tag (an h2 made an h3, a link made a button), else the same tag (a reworded
+// heading reads as gone + appeared); nothing was lost in either
 export function lostElements(before, after) {
   const old = new Set(before.map((x) => x.key)), now = new Set(after.map((x) => x.key));
   const spare = after.filter((x) => !old.has(x.key));
   const touch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  const lost = [];
-  for (const nearOnly of [true, false]) { // pair in place first, then anywhere
-    for (const o of nearOnly ? before.filter((x) => !now.has(x.key)) : lost.splice(0)) {
-      const i = spare.findIndex((x) => x.tag === o.tag && (!nearOnly || touch(x, o)));
+  const lost = before.filter((x) => !now.has(x.key));
+  for (const same of [(x, o) => x.name === o.name, (x, o) => x.tag === o.tag && touch(x, o), (x, o) => x.tag === o.tag]) {
+    for (const o of lost.splice(0)) {
+      const i = spare.findIndex((x) => same(x, o));
       if (i >= 0) spare.splice(i, 1); else lost.push(o);
     }
   }
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
-  return lost.filter((a, i) => !lost.some((b, k) => k !== i && inside(a, b) && (!inside(b, a) || k < i)));
+  const outer = lost.filter((a, i) => !lost.some((b, k) => k !== i && inside(a, b) && (!inside(b, a) || k < i)));
+  // equal names are numbered in page order, so removing the first card leaves the last card's "Read more" without a
+  // match: it is the one that was inside the removed card
+  const twins = before.filter((t) => now.has(t.key) && outer.some((b) => b.tag + b.name !== t.tag + t.name && inside(t, b)));
+  return outer.filter((a) => {
+    const i = twins.findIndex((t) => t.tag === a.tag && t.name === a.name);
+    if (i >= 0) twins.splice(i, 1);
+    return i < 0;
+  });
 }
 
 // compare an audit of the page before the change with one after: hierarchy, loaded files, shared tokens

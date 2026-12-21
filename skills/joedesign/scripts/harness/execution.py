@@ -20,6 +20,7 @@ VISUAL_MODULE_NAMES = ('visual-translation.md', 'visual-production.md')
 
 def project_fingerprint(project):
     """Tracked + nonignored files, including dirty/untracked edits; never just HEAD."""
+    project = Path(project).resolve()  # a Windows 8.3 short path (RUNNER~1) resolves to another spelling
     result = subprocess.run(['git', '-C', str(project), 'ls-files', '-z', '--cached', '--others',
                              '--exclude-standard'], capture_output=True, check=True)
     paths = sorted(set(result.stdout.decode('utf-8').split('\0')) - {''})

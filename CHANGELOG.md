@@ -6,17 +6,19 @@
 
 ### 바뀐 것
 
-- **위임 표 대조(P5).** JOEFLOW 2.1.1이 기획서(`MASTER_PLANNING_SPEC.md`)에 만드는 위임 표를 `report-check --project`가 읽는다. 지킬 것이 적힌 레코드마다 DESIGN.md 규칙 표에 그 ID를 가리키는 살아 있는 행이 있어야 한다. 행이 없거나 모두 `superseded`면 거부한다. 표가 없는 프로젝트는 그대로다.
-- **숨긴 내용(R17).** page-audit `--before`의 `moved` 줄이 전에 보이다가 사라진 요소 수(`N no longer shown`)를 낸다. 있으면 `local repair`로 적을 수 없다. 승인된 결정(`decided in rev N DEC-xxx`)이나 사용자 말 인용(`accepted by the user: "…"`)을 전후 줄에 적으면 된다.
-  - 문구만 바뀐 요소는 같은 종류의 새 요소와 짝지어 빼고, 함께 사라진 안쪽 요소는 바깥 요소 하나로 센다.
+- **위임 표 대조(P5).** JOEFLOW 2.1.1이 기획서(`MASTER_PLANNING_SPEC.md`)에 만드는 위임 표를 `report-check --project`가 읽는다. 디자인에 맡기면서 지킬 것을 적은 레코드마다 DESIGN.md 규칙 표에 그 ID를 가리키는 살아 있는 행이 있어야 한다. 행이 없거나 모두 `superseded`면 거부한다. 표가 없는 프로젝트는 그대로다.
+- **숨긴 내용(R17).** page-audit `--before`의 `moved` 줄이 전에 보이다가 사라진 요소 수(`N no longer shown`)를 낸다. 있으면 `local repair`로 적을 수 없다. 승인된 결정(`decided in rev N DEC-xxx`)을 전후 줄에 적거나, 사용자 말 인용(`accepted by the user: "…"`)과 `product decision pending`을 함께 적으면 된다.
+  - 문구나 태그만 바뀐 요소는 새 요소와 짝지어 빼고, 함께 사라진 안쪽 요소는 바깥 요소 하나로 센다.
   - 2.1.3까지 저장한 보고의 `moved` 줄은 낡았다고 지적하지 않는다.
+- **짧은 경로.** Windows 8.3 짧은 경로(`RUNNER~1`)의 프로젝트를 "escaped files"로 거부하던 것을 고쳤다.
 - **자동 검사.** GitHub Actions가 main과 PR에서 전체 시험을 돌린다(`.github/workflows/tests.yml`).
 
 ### 확인되지 않은 것
 
 - 새 규칙이 에이전트 행동을 바꾸는지는 시험하지 않았다.
 - P5는 그 ID를 가리키는 행이 있는지만 본다. 그 행이 지킬 것을 실제로 재는지는 판단하지 않는다.
-- 같은 종류의 요소를 하나 숨기고 다른 곳에 하나 더하면 사라진 것으로 세지 않는다. 화면 밖으로 밀거나 다른 요소로 덮은 내용도 세지 않는다.
+- 같은 종류의 요소를 하나 숨기고 다른 곳에 하나 더하면 사라진 것으로 세지 않는다. 화면 밖으로 밀거나 다른 요소로 덮은 내용, 글자가 `div`·`span`·`table`에만 있는 내용, 부모의 `opacity`·`clip-path`·높이 0으로 가린 내용도 세지 않는다.
+- 문단 두 개를 하나로 합치면 사라진 것으로 센다. 전후 줄에 결정을 적거나 `material`로 적는다.
 
 ## 2.1.3 — 브라우저 임시 파일을 남기지 않기 (2026-12-21)
 

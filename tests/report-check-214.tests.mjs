@@ -70,6 +70,18 @@ test('P5: an escaped pipe stays inside its cell', () => {
   assert.deepEqual(delegatedBounds(dir), [{ id: 'DEC-050', slug: 'shop', sentence: 'length (a|b) is up to design', keeps: 'keeps: a|b > 0' }]);
 });
 
+test('P5: only a bound of a value handed to design counts', () => {
+  const ids = (rows) => delegatedBounds(project({ table: '| Record | Delegated sentence | Must stay true |\n|---|---|---|\n' + rows.join('\n') })).map((d) => d.id);
+  assert.deepEqual(ids([
+    '| DEC-051/statement | 재시도 간격은 구현이 정한다. | 지킬 것: 최소 3초 |', // implementation, not design
+    '| DEC-052/statement | 버튼 색은 DESIGN이 정한다. | 비밀번호는 최소 8자다. |', // the next sentence is about something else
+    '| DEC-053/statement | The delay is up to design. | (not stated; freeze_checks blocks it for a behaviour quantity) |']), []);
+  assert.deepEqual(ids([
+    '| DEC-054/statement | 안내 시간은 DESIGN이 정한다. | (최소 3초) |',
+    '| DEC-055/statement | 버튼 색은 DESIGN이 정한다. | 지킬 것: 명도 대비 4.5 이상 |',
+    '| DEC-056/statement | 빈 칸은 최소 1개이고 배치는 DESIGN이 정한다. | 빈 칸은 최소 1개이고 배치는 DESIGN이 정한다. |']), ['DEC-054', 'DEC-055', 'DEC-056']);
+});
+
 // (2) content no longer shown ------------------------------------------------------------------------------------
 const box = (tag, name, x, y, w, h) => ({ key: `${tag}|${name}|1`, tag, name, x, y, w, h });
 const PAGE = [box('section', 'Stories', 0, 500, 1000, 300), box('h2', 'Stories', 20, 520, 300, 40), box('p', 'Read more here', 20, 580, 300, 20), box('h1', 'Volume', 0, 0, 600, 90)];
@@ -78,6 +90,12 @@ test('lostElements: outermost only, and a reworded element is not a loss', () =>
   assert.deepEqual(lostElements(PAGE, [PAGE[3]]).map((x) => x.name), ['Stories']);
   assert.deepEqual(lostElements(PAGE, [PAGE[0], PAGE[1], box('p', 'Read the story', 20, 580, 280, 20), PAGE[3]]), []);
   assert.deepEqual(lostElements(PAGE, [...PAGE.slice(0, 2), PAGE[3], box('img', 'a.webp', 0, 900, 50, 50)]).map((x) => x.name), ['Read more here'], 'another kind of element does not stand in');
+  assert.deepEqual(lostElements(PAGE, [PAGE[0], { ...PAGE[1], tag: 'h3', key: 'h3|Stories|1' }, PAGE[2], PAGE[3]]), [], 'a changed tag');
+  const card = (n, y) => [box('li', n, 0, y, 300, 90), { ...box('a', 'Read more', 10, y + 50, 90, 20), key: `a|Read more|${n}` }];
+  const cards = [...card('1', 0), ...card('2', 100), ...card('3', 200)];
+  const left = [cards[2], { ...cards[3], key: 'a|Read more|1' }, cards[4], { ...cards[5], key: 'a|Read more|2' }];
+  assert.deepEqual(lostElements(cards, left).map((x) => x.name), ['1'], 'the first of three cards, with its link');
+  assert.deepEqual(lostElements(cards, [cards[0], cards[2], cards[3], cards[4], cards[1]]).map((x) => x.name), ['Read more'], 'a link alone is a loss');
   const twins = [box('section', 'A', 0, 0, 10, 10), box('form', 'B', 0, 0, 10, 10)];
   assert.deepEqual(lostElements(twins, []).map((x) => x.name), ['A'], 'two identical boxes count once');
 });
@@ -98,9 +116,12 @@ test('R17: hiding content is refused as a local repair, also when only a stylesh
 });
 
 test('R17: a loss the definition decided or the user accepted in words stays a local repair; a bare pair does not', () => {
-  const pair = (tail) => `before: Stories | title and text | /stories\nafter: hidden | - | -${tail}`;
-  assert.deepEqual(r17(local([PAGE[3]], pair(' decided in rev 7 DEC-012'))), []);
-  assert.deepEqual(r17(local([PAGE[3]], pair(' accepted by the user: "drop the stories block"'))), []);
+  const pair = (tail) => `before: Stories | title and text | /stories\nafter: Stories | hidden | -${tail}`;
+  const both = (t) => analyze(t).findings.filter((f) => ['R5', 'R17'].includes(f[1]));
+  assert.deepEqual(both(local([PAGE[3]], pair(' decided in rev 7 DEC-012'))), [], 'the form R17 asks for also passes R5');
+  assert.deepEqual(both(local([PAGE[3]], pair(' product decision pending; accepted by the user: "drop the stories block"'))), []);
+  const lists = 'before: Volume | title | /\nbefore: Stories | title and text | /stories\nafter: Volume | title | /\nafter: Stories | hidden | - decided in rev 7 DEC-012';
+  assert.deepEqual(both(local([PAGE[3]], lists)), [], 'befores listed first, then afters');
   assert.equal(r17(local([PAGE[3]], pair(''))).length, 1);
   assert.equal(r17(local([PAGE[3]], pair(' decided in rev 7 DEC-012').replace('Stories', 'Footer'))).length, 1);
 });

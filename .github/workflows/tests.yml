@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: '24'
       - run: python -B -m unittest discover -s tests -v
+        env: # the default TEMP is an 8.3 short path (RUNNER~1)
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   node:
     runs-on: windows-latest
@@ -46,6 +49,9 @@ jobs:
           node-version: '24'
       # The runner image has Chrome and Edge. One file at a time: each browser test starts its own browser.
       - shell: pwsh
+        env: # the default TEMP is an 8.3 short path (RUNNER~1)
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           $files = Get-ChildItem tests -Filter *.tests.mjs | ForEach-Object { "tests/$($_.Name)" }
           node --test --test-concurrency=1 @files

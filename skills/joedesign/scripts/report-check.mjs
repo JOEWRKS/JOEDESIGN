@@ -477,13 +477,13 @@ function lostIn(r, options) {
   const n = Number((r.cells[1].match(LOST_PART) || [])[1] || 0);
   return [...new Set([...spot.matchAll(/"([^"]{1,60})"\s+\w+\s+gone\b/g)].slice(0, n).map((m) => m[1]))];
 }
-// its `before:` line names the element (element or content cell, not the route) and the `after:` line under it cites the approved decision or the user's words
+// its `before:` line names the element (element or content cell, not the route) and the `after:` line of the same
+// element cites the approved decision or the user's words
 function lossDecided(live, name) {
-  return live.some((l, i) => {
-    if (!/^\s*(?:[-*+]\s*)?\**before\**\s*[:\uFF1A]/i.test(l) || !flat(l.split('|').slice(0, 2).join('|')).includes(flat(name))) return false;
-    const after = live.slice(i + 1).find((x) => x.trim()) || '';
-    return /^\s*(?:[-*+]\s*)?\**after\**\s*[:\uFF1A]/i.test(after) && (DECIDED.test(after) || WAIVED.test(after));
-  });
+  const pairs = live.map((l) => l.replaceAll('**', '').match(BA_LINE)).filter(Boolean)
+    .map((m) => ({ side: m[1].toLowerCase(), cells: m[2].split('|'), text: m[2] }));
+  return pairs.some((b) => b.side === 'before' && flat(b.cells.slice(0, 2).join('|')).includes(flat(name)) &&
+    pairs.some((a) => a.side === 'after' && baKey(a.cells[0].trim()) === baKey(b.cells[0].trim()) && (DECIDED.test(a.text) || WAIVED.test(a.text))));
 }
 const WAIVED = /(?:accepted|waived) by (?:the )?user\s*[:\uFF1A]?\s*["\u201C'\u2018]|\uC0AC\uC6A9\uC790\s*(?:\uC218\uC6A9|\uBA74\uC81C|\uD5C8\uC6A9)\s*[:\uFF1A]?\s*["\u201C'\u2018]/i;
 function visualFiles(lines) {
@@ -540,6 +540,10 @@ export function decisionAffects(para) {
   return { removes, listed: true, none, ids: none ? [] : (value.match(/[A-Za-z][\w-]*/g) || []).filter((t) => /\d|^[A-Z]{2,}$/.test(t)) };
 }
 
+const FOR_DESIGN = /DESIGN|\uB514\uC790\uC778|\uC2DC\uAC01\s*\uADDC\uCE59/i;
+const BOUND_MARK = /^(?:\uC9C0\uD0AC\s*\uAC83|keeps?\s*:|\uBD88\uBCC0|must stay|invariant)/i;
+// the behaviour quantities of JOEFLOW's freeze_checks.py QUANTITY
+const QUANTITY = /\uAE38\uC774|\uC2DC\uAC04|\uC18D\uB3C4|\uD69F\uC218|\uAC04\uACA9|\uAD6C\uAC04|\uC9C0\uC5F0|\uC8FC\uAE30|\uAC1C\uC218|\uC7A5\s*\uC218|\b(?:length|duration|speed|delay|interval|count|number of|timing|frequency|how long)\b/i;
 // what the product definition hands to design with a bound (2.1.4): the rows of the generated JOEFLOW:DELEGATIONS table
 // (record | delegated sentence | must stay true) in product-definition/<slug>/MASTER_PLANNING_SPEC.md whose bound is
 // stated. No JOEFLOW project, no spec or no table: nothing to compare.
@@ -557,7 +561,11 @@ export function delegatedBounds(dir) {
       if (!t.startsWith('|') || RULE_ROW.test(t)) continue;
       const c = t.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => x.replace(/\\\|/g, '|').trim());
       const id = (c[0].match(/^[A-Z][A-Z0-9]*-\d+/) || [])[0];
-      if (!id || c.length < 3 || /^(?:-|\(.*\))?$/.test(c[2])) continue;
+      if (!id || c.length < 3 || /^-?$|^\((?:\uC801\uC9C0 \uC54A\uC74C|not stated)/.test(c[2])) continue;
+      if (!FOR_DESIGN.test(c[1])) continue; // delegated to implementation only
+      // the table takes a bound from the sentence after the delegating one; without a marker or a quantity in the
+      // delegating sentence ("the button colour is up to design. Passwords have at least 8 characters.") it is not its bound
+      if (!BOUND_MARK.test(c[2]) && !QUANTITY.test(c[1]) && !flat(c[2]).startsWith(flat(c[1]))) continue;
       out.push({ id, slug, sentence: c[1], keeps: c[2] });
     }
   }
@@ -811,8 +819,8 @@ export function analyze(text, options = {}) {
       const lost = lostIn(r, options).filter((name) => !lossDecided(live, name));
       if (lost.length && !WAIVED.test(last(r))) {
         add(r.no, 'R17', r.name, `${lost.map((x) => `"${x}"`).join(', ')} was on screen before and is no longer shown: that is not a local repair. ` +
-          'Write `work kind: material`; or, when it was decided, give its pair `before: <element> | <content> | <route>` and `after: hidden | - | - ' +
-          'decided in rev N DEC-xxx` (or `... accepted by the user: "<their words>"`)');
+          'Write `work kind: material`; or, when it was decided, give its pair `before: <element> | <content> | <route>` and `after: <the same element> | ' +
+          'hidden | - decided in rev N DEC-xxx` (or `... | hidden | - product decision pending; accepted by the user: "<their words>"`)');
       }
     }
   }
@@ -923,7 +931,7 @@ export function analyze(text, options = {}) {
     // P5 a value the definition hands to design keeps its bound: a live rule row names the record and measures it
     if (building && project.design) {
       const names = (r, id) => r.cells.some((c) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(c));
-      const live5 = project.rows.filter((r) => !/superseded by\s+D\d{1,4}/i.test(r.result));
+      const live5 = project.rows.filter((r) => !/superseded by\s+(?:D|DEC-?)\d+/i.test(r.result));
       const bare = project.delegated.filter((d) => !live5.some((r) => names(r, d.id)));
       for (const id of new Set(bare.map((d) => d.id))) {
         const d = bare.filter((x) => x.id === id);

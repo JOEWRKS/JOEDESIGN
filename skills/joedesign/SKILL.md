@@ -78,7 +78,7 @@ not pending. A value the definition delegates to design (a length, count, size o
 timing) is a design choice only while the decided behavior still exists; a value that
 removes or inverts it (0, none, hidden, off, disabled at some sizes) is `product decision
 pending`, recorded and routed like any other. The delegation table in
-MASTER_PLANNING_SPEC.md lists such values: each with a stated bound (`Must stay true`)
+MASTER_PLANNING_SPEC.md lists such values: each one handed to design with a stated bound (`Must stay true`)
 gets a rule-coverage row that names its record and measures that bound. If the user's own request is that
 behavior, build what the user specified and keep its product record pending: the
 definition is extended in JOEFLOW, not by code or DESIGN.md, and any part of the
@@ -293,7 +293,7 @@ required when the report changes or measures the screen. Visible changes then ne
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
 - Local repair: the `hierarchy` line `page-audit.mjs --before <before audit>` prints; a
   `changed` one is refused, and so is content no longer shown (the `moved` line's `N no longer
-  shown`) unless its before/after pair cites `decided in rev N DEC-xxx` or `accepted by the user: "<quote>"`.
+  shown`) unless its before/after pair cites `decided in rev N DEC-xxx`, or `product decision pending` with `accepted by the user: "<quote>"`.
   Its `assets`/`tokens` lines, when `changed`, need `affected rows:`.
 - After `--before`, its `moved` line too (elements moved or resized by 4px or more); the text
   names each element it lists, and `display unchanged` is refused beside a non-zero move (R18).
