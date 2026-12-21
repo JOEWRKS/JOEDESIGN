@@ -1,6 +1,12 @@
 # JOEDESIGN repository
 
-## T048 2.1.2: 재는 도구 세 곳 (2026-12-21, 현재)
+## T049 2.1.3: 브라우저 임시 파일을 남기지 않기 (2026-12-21, 현재)
+
+- 지시: 사용자 "고치기", "남은 문제 … 해결 후 게시"(2026-12-21).
+- 변경: capture-cdp `launch`와 capture.mjs가 임시 폴더를 실행 뒤 지운다. 시험 `tests/browser-cleanup-213.tests.mjs` 3건.
+- 게시: 태그 v2.1.3·Release·개인 설치(evals/v2.1.3-release-20261221/). 기록은 CHANGELOG 2.1.3.
+
+## T048 2.1.2: 재는 도구 세 곳 (2026-12-21)
 
 - 지시: 사용자 "3건 고치기", "게시"(2026-12-21).
 - 변경: page-audit 같은 페이지 링크, filmstrip 미리 돌리기·`not observed`, `--site <폴더>`. 시험 `tests/measure-212.tests.mjs` 6건.
