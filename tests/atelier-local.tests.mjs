@@ -6,7 +6,7 @@
 // v2.0.2 tag and pass on this version, as in tests/postmortem-gates.tests.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ if (!present) {
   const project = join(dir, 'project');
   const rules = (f) => [...new Set(f.map((x) => x[1]))].sort();
   const tmp = mkdtempSync(join(tmpdir(), 'jd-local-'));
+  process.on('exit', () => rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   writeFileSync(join(tmp, 'rc202.mjs'), execFileSync('git', ['show', 'refs/tags/v2.0.2:skills/joedesign/scripts/report-check.mjs'], { cwd: root }));
   const { check: check202 } = await import(pathToFileURL(join(tmp, 'rc202.mjs')).href);
   assert.equal(spec.cases.length * 2 + 4, EXPECTED_CASES, 'cases.json and this file agree on the case count');

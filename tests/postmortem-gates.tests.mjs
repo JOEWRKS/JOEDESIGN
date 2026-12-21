@@ -11,7 +11,7 @@
 // Browser cases need Chrome or Edge and skip without one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,6 +28,7 @@ const rules = (findings) => [...new Set(findings.map((f) => f[1]))].sort();
 const openNames = (a) => a.open.map(([n]) => n).sort();
 
 const tmp = mkdtempSync(join(tmpdir(), 'jd-gates-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 const tagged = (file) => { const out = join(tmp, file.split('/').pop()); writeFileSync(out, execFileSync('git', ['show', `refs/tags/v2.0.2:${file}`], { cwd: root })); return pathToFileURL(out).href; };
 const { check: check202 } = await import(tagged('skills/joedesign/scripts/report-check.mjs'));
 

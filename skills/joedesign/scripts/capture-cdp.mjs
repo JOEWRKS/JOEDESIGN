@@ -21,7 +21,7 @@
 // emulation); `inject` copies the page's own `prefers-reduced-motion: reduce` rules into a
 // style element without the media condition, the substitute observation SKILL.md accepts,
 // and its rendered lines are labelled `rendered (reduce injected)`.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -133,19 +133,78 @@ export function cdpPort(env = process.env) {
   return n;
 }
 
+// Remove a folder whose files a process that just ended may still hold: try for up to `ms`, synchronously so that an
+// exit handler can use it (rmSync's own maxRetries gave up at once on EPERM, Node 26 on Windows). Returns the last error.
+export function removeFolder(dir, ms = 8000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); return null; } catch (error) {
+      if (Date.now() > end) return error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
+// End the processes whose command line names this run's own profile folder (a random name no other process carries).
+function endProcessesNaming(name) {
+  if (!/^joedesign-cdp-\d+-\w+$/.test(name)) return;
+  if (process.platform === 'win32') {
+    spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ' +
+      `Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*--user-data-dir=*${name}*' } | ` +
+      'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }'], { stdio: 'ignore', windowsHide: true, timeout: 30000 });
+  } else spawnSync('pkill', ['-9', '-f', `user-data-dir=.*${name}`], { stdio: 'ignore' });
+}
+
+// Folders named joedesign-cdp-<pid>-* whose script is gone: it was killed from outside, or its browser was still letting
+// go. Folders of a running script, and the older joedesign-cdp-* ones that name no pid, are left alone.
+function sweepOrphans() {
+  for (const name of fs.readdirSync(os.tmpdir())) {
+    const pid = Number((/^joedesign-cdp-(\d+)-\w+$/.exec(name) || [])[1]);
+    if (!pid || pid === process.pid) continue;
+    try { process.kill(pid, 0); continue; } catch (error) { if (error.code !== 'ESRCH') continue; }
+    const dir = path.join(os.tmpdir(), name);
+    if (removeFolder(dir, 0)) { endProcessesNaming(name); removeFolder(dir, 3000); }
+  }
+}
+
 export async function launch(executable, requestedPort = cdpPort()) {
   if (typeof WebSocket !== 'function') throw new Error('Node 22 or later is needed (global WebSocket)');
   const exe = findBrowser(executable);
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'joedesign-cdp-'));
   if (requestedPort) {
     // never attach to a debugger that is already listening on the fixed port
     const busy = await fetch(`http://127.0.0.1:${requestedPort}/json/version`).then(() => true, () => false);
     if (busy) throw new Error(`CDP port ${requestedPort} is already in use`);
   }
+  sweepOrphans();
+  // one folder holds the profile and the browser's own temporary files (2.1.3): Chrome otherwise unpacks component
+  // downloads beside it as scoped_dir*, and a killed browser leaves them there for good
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `joedesign-cdp-${process.pid}-`));
+  const temp = path.join(profile, 'tmp');
+  fs.mkdirSync(temp);
   const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${requestedPort}`, `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-component-update', '--disable-background-networking', 'about:blank'],
+  { stdio: 'ignore', env: { ...process.env, TMP: temp, TEMP: temp, TMPDIR: temp } });
+  let gone = false;
+  const exited = new Promise((resolve) => { proc.once('exit', resolve); proc.once('error', resolve); });
+  // end whatever still runs, the browser's child processes too, and remove the folder; a file may stay locked a moment
+  const discard = () => {
+    if (gone) return;
+    gone = true;
+    process.off('exit', discard);
+    if (proc.pid && proc.exitCode === null && proc.signalCode === null) {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+      else proc.kill('SIGKILL');
+    }
+    let error = removeFolder(profile, 2000);
+    if (error) { // on a busy machine Chrome's child processes outlive it by seconds and hold the folder
+      endProcessesNaming(path.basename(profile));
+      error = removeFolder(profile, 5000);
+    }
+    if (error) process.stderr.write(`capture-cdp: could not remove the temporary browser folder ${profile} (${error.code || error.message}); the next run removes it\n`);
+  };
+  process.on('exit', discard); // a script that ends early still cleans up; one killed from outside cannot
   let port;
-  for (let i = 0; i < 100 && !port; i += 1) {
+  for (let i = 0; i < 200 && !port; i += 1) {
     try {
       if (requestedPort) {
         // a fixed port: Chrome may not write DevToolsActivePort, so ask the port itself
@@ -156,7 +215,7 @@ export async function launch(executable, requestedPort = cdpPort()) {
     } catch { /* not up yet */ }
     if (!port) await sleep(150);
   }
-  if (!port) { proc.kill(); throw new Error(requestedPort ? `browser did not start (port ${requestedPort} not answering)` : 'browser did not start (no DevToolsActivePort)'); }
+  if (!port) { discard(); throw new Error(requestedPort ? `browser did not start (port ${requestedPort} not answering)` : 'browser did not start (no DevToolsActivePort)'); }
   const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
   return {
     product: version.Browser,
@@ -165,9 +224,17 @@ export async function launch(executable, requestedPort = cdpPort()) {
       return openPage(target.webSocketDebuggerUrl);
     },
     async close() {
-      proc.kill();
-      await sleep(300);
-      try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* the profile may still be locked */ }
+      if (gone) return;
+      // ask the browser to quit, so that it ends its own processes and lets go of its files; discard() ends it if it does not
+      try {
+        const ws = new WebSocket(version.webSocketDebuggerUrl);
+        ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+        ws.onerror = () => {};
+      } catch { /* discard() ends it */ }
+      let timer;
+      await Promise.race([exited, new Promise((resolve) => { timer = setTimeout(resolve, 5000); })]);
+      clearTimeout(timer);
+      discard();
     },
   };
 }

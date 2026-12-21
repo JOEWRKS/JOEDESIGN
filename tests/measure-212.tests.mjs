@@ -11,11 +11,13 @@ import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { audit, summarize } from '../skills/joedesign/scripts/page-audit.mjs';
 import { film, motionStats } from '../skills/joedesign/scripts/filmstrip.mjs';
-import { serveSite, openTarget, findBrowser } from '../skills/joedesign/scripts/capture-cdp.mjs';
+import { serveSite, openTarget, findBrowser, removeFolder } from '../skills/joedesign/scripts/capture-cdp.mjs';
 import { analyze } from '../skills/joedesign/scripts/report-check.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'jd-212-'));
+process.on('exit', () => removeFolder(tmp));
+for (const k of ['TMP', 'TEMP', 'TMPDIR']) process.env[k] = tmp; // the v2.1.1 control leaves browser files behind: keep them in here
 for (const f of ['page-audit', 'filmstrip', 'capture-cdp', 'measure-layout', 'report-check']) {
   writeFileSync(join(tmp, `${f}.mjs`), execFileSync('git', ['show', `refs/tags/v2.1.1:skills/joedesign/scripts/${f}.mjs`], { cwd: root }));
 }

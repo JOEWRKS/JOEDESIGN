@@ -5,7 +5,7 @@
 // shop); no project material.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,7 @@ import { analyze, stamp, auditTask, reportPath } from '../skills/joedesign/scrip
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'jd-211-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 const atTag = (file) => execFileSync('git', ['show', `refs/tags/v2.1.0:${file}`], { cwd: root });
 const oldScript = join(tmp, 'report-check-210.mjs');
 writeFileSync(oldScript, atTag('skills/joedesign/scripts/report-check.mjs'));
