@@ -1,6 +1,12 @@
 # JOEDESIGN repository
 
-## T047 2.1.1: 시범 프로젝트 감사 결함 3건 + 행동 시험이 찾은 모순 1건 (2026-12-21, 현재)
+## T048 2.1.2: 재는 도구 세 곳 (2026-12-21, 현재)
+
+- 지시: 사용자 "3건 고치기", "게시"(2026-12-21).
+- 변경: page-audit 같은 페이지 링크, filmstrip 미리 돌리기·`not observed`, `--site <폴더>`. 시험 `tests/measure-212.tests.mjs` 6건.
+- 게시: 태그 v2.1.2·Release·개인 설치(evals/v2.1.2-release-20261221/). 기록은 CHANGELOG 2.1.2.
+
+## T047 2.1.1: 시범 프로젝트 감사 결함 3건 + 행동 시험이 찾은 모순 1건 (2026-12-21)
 
 - 지시: 부모 세션 위임. 사용자 "2.1.1로 고치기", "행동 시험 먼저", "고치고 게시"(2026-12-21).
 - 변경: `--audit` 보고 경로(`reportPath`), P4(행동을 없애는 결정의 `Affected rows:`·`superseded by Dn`), R5의 `ID (superseded by Dn)` 면제, 위임 값 규칙(SKILL.md). 시험 `tests/report-check-211.tests.mjs` 9건.
