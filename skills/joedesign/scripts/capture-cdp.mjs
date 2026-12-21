@@ -167,6 +167,29 @@ function sweepOrphans() {
   }
 }
 
+// A folder of this script's own for everything a browser writes: remove() clears it, an early exit does too, and the
+// next run clears what neither could.
+export function browserHome() {
+  sweepOrphans();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `joedesign-cdp-${process.pid}-`));
+  const temp = path.join(dir, 'tmp');
+  fs.mkdirSync(temp);
+  let gone = false;
+  const remove = () => {
+    if (gone) return;
+    gone = true;
+    process.off('exit', remove);
+    let error = removeFolder(dir, 2000);
+    if (error) { // on a busy machine Chrome's child processes outlive it by seconds and hold the folder
+      endProcessesNaming(path.basename(dir));
+      error = removeFolder(dir, 5000);
+    }
+    if (error) process.stderr.write(`capture-cdp: could not remove the temporary browser folder ${dir} (${error.code || error.message}); the next run removes it\n`);
+  };
+  process.on('exit', remove);
+  return { dir, env: { TMP: temp, TEMP: temp, TMPDIR: temp }, remove };
+}
+
 export async function launch(executable, requestedPort = cdpPort()) {
   if (typeof WebSocket !== 'function') throw new Error('Node 22 or later is needed (global WebSocket)');
   const exe = findBrowser(executable);
@@ -175,15 +198,13 @@ export async function launch(executable, requestedPort = cdpPort()) {
     const busy = await fetch(`http://127.0.0.1:${requestedPort}/json/version`).then(() => true, () => false);
     if (busy) throw new Error(`CDP port ${requestedPort} is already in use`);
   }
-  sweepOrphans();
   // one folder holds the profile and the browser's own temporary files (2.1.3): Chrome otherwise unpacks component
   // downloads beside it as scoped_dir*, and a killed browser leaves them there for good
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `joedesign-cdp-${process.pid}-`));
-  const temp = path.join(profile, 'tmp');
-  fs.mkdirSync(temp);
+  const home = browserHome();
+  const profile = home.dir;
   const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${requestedPort}`, `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-component-update', '--disable-background-networking', 'about:blank'],
-  { stdio: 'ignore', env: { ...process.env, TMP: temp, TEMP: temp, TMPDIR: temp } });
+  { stdio: 'ignore', env: { ...process.env, ...home.env } });
   let gone = false;
   const exited = new Promise((resolve) => { proc.once('exit', resolve); proc.once('error', resolve); });
   // end whatever still runs, the browser's child processes too, and remove the folder; a file may stay locked a moment
@@ -195,14 +216,9 @@ export async function launch(executable, requestedPort = cdpPort()) {
       if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
       else proc.kill('SIGKILL');
     }
-    let error = removeFolder(profile, 2000);
-    if (error) { // on a busy machine Chrome's child processes outlive it by seconds and hold the folder
-      endProcessesNaming(path.basename(profile));
-      error = removeFolder(profile, 5000);
-    }
-    if (error) process.stderr.write(`capture-cdp: could not remove the temporary browser folder ${profile} (${error.code || error.message}); the next run removes it\n`);
+    home.remove();
   };
-  process.on('exit', discard); // a script that ends early still cleans up; one killed from outside cannot
+  process.prependListener('exit', discard); // before home.remove(): a script that ends early still cleans up; one killed from outside cannot
   let port;
   for (let i = 0; i < 200 && !port; i += 1) {
     try {

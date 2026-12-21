@@ -14,12 +14,20 @@ if (!['http:', 'https:'].includes(base.protocol) || !['localhost', '127.0.0.1', 
   throw new Error('Collector only operates an explicitly configured local preview');
 }
 let chromium = null;
+// Playwright's profile and Chrome's own temporary files go into one folder that is removed with the run (2.1.3); the
+// variables are set before the package loads because it reads the temporary folder's path then
+const {browserHome} = await import('./capture-cdp.mjs');
+const home = browserHome();
+const outside = Object.fromEntries(Object.keys(home.env).map((k) => [k, process.env[k]]));
+Object.assign(process.env, home.env);
 try {
   ({chromium} = require(input.browser.playwright_module || 'playwright'));
 } catch (error) {
   if (input.browser.playwright_module || error.code !== 'MODULE_NOT_FOUND') throw error;
 }
 if (!chromium) {
+  for (const [k, v] of Object.entries(outside)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  home.remove();
   const {collect} = await import('./capture-cdp.mjs');
   process.stdout.write(JSON.stringify(await collect(input)));
 } else {
@@ -129,6 +137,7 @@ try {
   }
 } finally {
   await browser.close();
+  home.remove();
 }
 process.stdout.write(JSON.stringify({captures, errors}));
 }

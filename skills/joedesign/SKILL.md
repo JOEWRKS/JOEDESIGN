@@ -349,7 +349,8 @@ Node 22+). That script also takes full-page captures directly (`--url <local pre
 `page-audit.mjs` and `filmstrip.mjs` `--site <folder>` instead of starting a server: each
 serves that folder on a port the system picks and stops with the script, so a server left on
 a hand-picked port cannot answer with another project's page (an own measuring script imports
-`serveSite` from `capture-cdp.mjs`). With a dev server, use the URL that server printed.
+`serveSite` and `launch` from `capture-cdp.mjs`; `launch` also removes the browser's temporary
+files, which a hand-written one leaves behind). With a dev server, use the URL that server printed.
 Neither installs anything; `doctor`
 reports which route is available. Where the environment allows only named ports, set
 `JOEDESIGN_CDP_PORT=<port>`: every script that starts a browser then listens there, and
