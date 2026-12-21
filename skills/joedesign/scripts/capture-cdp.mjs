@@ -9,6 +9,7 @@
 //   direct     node capture-cdp.mjs --url http://localhost:5173/ --sizes 1024x768,360x640
 //                --out captures/ [--dpr 2] [--reduce-motion emulate|inject] [--dark]
 //                [--settle 800] [--name home]
+//              --site <folder> in place of a server: see serveSite below (--url is then the path, default /)
 //              one full-page PNG per size and a summary JSON (stylesheets loaded, page errors)
 //
 // Browser: input.browser.executable, else CHROME_PATH, else the usual Chrome/Edge install
@@ -22,6 +23,7 @@
 // and its rendered lines are labelled `rendered (reduce injected)`.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -74,6 +76,53 @@ export function allowedUrl(url) {
   if (u.protocol === 'file:') return u;
   if (['http:', 'https:'].includes(u.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) return u;
   throw new Error('Collector only operates an explicitly configured local preview');
+}
+
+const MIME = { html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
+  mp4: 'video/mp4', webm: 'video/webm', wasm: 'application/wasm' };
+
+// Serve one folder on 127.0.0.1 at a port the system picks, for as long as the script runs (2.1.2). A server on a
+// port number chosen by hand can answer with another project's page: on Windows two `python -m http.server` can hold
+// one port, and which of them answers is not defined. Own measuring scripts can import this too.
+export async function serveSite(dir) {
+  const root = fs.realpathSync(path.resolve(dir));
+  if (!fs.statSync(root).isDirectory()) throw new Error(`--site is not a folder: ${dir}`);
+  const server = http.createServer((req, res) => {
+    const end = (code, headers = {}) => { res.writeHead(code, headers); res.end(); };
+    try {
+      if (!['GET', 'HEAD'].includes(req.method)) return end(405);
+      const asked = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      let file = path.join(root, asked);
+      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+        if (!asked.endsWith('/')) return end(301, { location: `${encodeURI(asked)}/`.replace(/^\/+/, '/') });
+        file = path.join(file, 'index.html');
+      }
+      if (!fs.existsSync(file)) return end(404);
+      file = fs.realpathSync(file);
+      if (path.relative(root, file).startsWith('..') || path.isAbsolute(path.relative(root, file))) return end(403);
+      const size = fs.statSync(file).size;
+      const headers = { 'content-type': MIME[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
+      const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); // video seeking
+      const from = m ? Number(m[1]) : 0, to = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      if (m && from > to) return end(416, { 'content-range': `bytes */${size}` });
+      res.writeHead(m ? 206 : 200, { ...headers, 'content-length': size ? to - from + 1 : 0, ...(m ? { 'content-range': `bytes ${from}-${to}/${size}` } : {}) });
+      if (req.method === 'HEAD' || !size) return res.end();
+      return fs.createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
+    } catch { return res.headersSent ? res.destroy() : end(400); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen({ port: 0, host: '127.0.0.1', exclusive: true }, resolve); });
+  return { origin: `http://127.0.0.1:${server.address().port}`,
+    close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }) };
+}
+
+// the page to open: --url as given, or a path (default /) inside the folder --site serves
+export async function openTarget({ url, site }) {
+  if (!site) return { url: allowedUrl(url), close: async () => {} };
+  if (url && !/^\/(?!\/)/.test(url)) throw new Error('with --site, --url is a path inside that folder, such as /about.html');
+  const served = await serveSite(site);
+  return { url: new URL(url || '/', served.origin), close: served.close };
 }
 
 export function cdpPort(env = process.env) {
@@ -191,7 +240,9 @@ async function openPage(wsUrl) {
       });
       const r = await send('Page.navigate', { url });
       if (r.errorText) throw new Error(`navigation failed: ${r.errorText}`);
-      await Promise.race([loaded, sleep(30000)]);
+      let timer; // cleared, or every script stays up for 30 s after its work
+      await Promise.race([loaded, new Promise((resolve) => { timer = setTimeout(resolve, 30000); })]);
+      clearTimeout(timer);
       await evaluate('document.fonts ? document.fonts.ready.then(() => true) : true');
       await sleep(settle);
     },
@@ -362,11 +413,15 @@ export async function collect(input) {
 
 // direct: full-page captures of one page at several sizes
 export async function tour(options) {
-  const url = allowedUrl(options.url);
+  const target = await openTarget(options);
+  try { return await tourAt(target.url, options); } finally { await target.close(); }
+}
+
+async function tourAt(url, options) {
   const out = path.resolve(options.out);
   fs.mkdirSync(out, { recursive: true });
   const browser = await launch(options.executable);
-  const summary = { url: url.href, browser: browser.product, dpr: options.dpr, theme: options.theme,
+  const summary = { url: url.href, ...(options.site ? { site: options.site } : {}), browser: browser.product, dpr: options.dpr, theme: options.theme,
     reduced_motion: options.reduce || 'no-preference', captures: [] };
   try {
     for (const [width, height] of options.sizes) {
@@ -401,6 +456,7 @@ function parseArgs(argv) {
     const a = argv[i];
     const v = () => { i += 1; if (i >= argv.length) throw new Error(`${a} needs a value`); return argv[i]; };
     if (a === '--url') o.url = v();
+    else if (a === '--site') o.site = v();
     else if (a === '--out') o.out = v();
     else if (a === '--sizes') {
       o.sizes = v().split(',').map((s) => s.split('x').map(Number));
@@ -416,7 +472,7 @@ function parseArgs(argv) {
     else if (a === '--browser') o.executable = v();
     else throw new Error(`unknown option ${a}`);
   }
-  if (!o.url || !o.out) throw new Error('--url and --out are required');
+  if (!(o.url || o.site) || !o.out) throw new Error('--url (or --site) and --out are required');
   return o;
 }
 
@@ -424,7 +480,7 @@ async function main(argv) {
   if (argv.length) {
     let options;
     try { options = parseArgs(argv); } catch (error) {
-      process.stderr.write(`capture-cdp: ${error.message}\nusage: node capture-cdp.mjs --url URL --out DIR ` +
+      process.stderr.write(`capture-cdp: ${error.message}\nusage: node capture-cdp.mjs (--url URL | --site FOLDER [--url /path]) --out DIR ` +
         '[--sizes 1024x768,360x640] [--dpr 2] [--reduce-motion emulate|inject] [--dark] [--settle ms] [--name page] ' +
         '[--probe JS] [--browser PATH]   (or a capture.mjs request on stdin)\n');
       return 2;

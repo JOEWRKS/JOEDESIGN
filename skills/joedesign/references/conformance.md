@@ -85,12 +85,14 @@ least five words) and a `page-audit` line, and for material or new-direction wor
 without a `critique` line and one line per specialist. A local repair needs the `hierarchy` line
 `page-audit.mjs --before` prints, and a `changed` one is refused as a local repair (R17); an
 `assets` or `tokens` line reading `changed` needs an `affected rows:` line (R17). The `moved` line `--before` prints is copied, the report's text names each element it lists, a `display unchanged` line beside a non-zero move is refused, and a compare line that disagrees with the two audits it cites (when they are where the report is read) is refused (R18). A step that found a problem or did
-not run (page-audit findings, composition `issues`, an uneven `motion watched` line or one
-whose copied tool reading is uneven, critique FAIL or not run without a passing
+not run (page-audit findings, composition `issues`, an uneven or `not observed` `motion watched` line or one
+whose copied tool reading is, critique FAIL or not run without a passing
 re-critique or a quoted user acceptance, a specialist not run, an affected row without a
 results line, a zero-check turn that changed visible files) is held open, and the stamp ends ` open N` (` none-ran` precedes it when no design check
 ran). `--verify` exits 0 when the text matches and nothing is open, 3 when it matches
-with open items, 1 on a mismatch or a finding. Consumer contract (JOENESS): only exit 0
+with open items, 1 on a mismatch or a finding. `filmstrip.mjs` says `not observed` (exit 3) when the
+browser drew no frames for more than a third of a motion while the page kept running: the motion is unmeasured, neither
+even nor uneven. Consumer contract (JOENESS): only exit 0
 supports a completion claim; exit 3 means the stamp is genuine and the work is not
 complete; the stamp's prefix `report-check: ok <chars> chars <sha8>` is unchanged, so an
 older consumer that matches the prefix still reads it. With `--project DIR` the script

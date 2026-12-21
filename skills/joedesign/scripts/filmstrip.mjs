@@ -3,12 +3,16 @@
 // Same browser launch as capture-cdp.mjs (Node 22+, installed Chrome or Edge, nothing to install).
 //
 //   node filmstrip.mjs --url http://localhost:5173/ --size 1440x900 --track ".hero canvas" --out <dir>
+//        (--site <folder> in place of --url http://...: the script serves that folder on a free port; --url /path picks the page)
 //        [--wheel 100x8 | --swipe 300x4 | --time 2000] [--interval 120] [--shots 8] [--name hero] [--settle 500]
 //
 //   --wheel DxN   N wheel notches of D px (a mouse wheel; a scrub can skip many frames per notch).
 //   --swipe DxN   N finger swipes of D px (touch emulation; touch points moved and lifted, so the browser
 //                 scrolls and flings as for a finger; interval defaults to 600 ms so each swipe settles).
-//   --time MS     watches MS of time with no input (a loop, a rotation).
+//   --time MS     watches MS of time with no input (an opening motion, a loop). Samples start with the page itself, so a
+//                 short hold before the motion is seen and `starts at` counts from navigation. With --settle or
+//                 --scroll-to the watch starts after that wait instead (a loop further down the page).
+//   --cold        no rehearsal: the first drawing in a new browser, as 2.1.1 read it.
 //   --track SEL   the element that moves; read every animation frame: its box, transform, opacity, clip-path, filter,
 //                 a video's currentTime, a canvas's pixels (sampled), `data-frame`
 //
@@ -18,19 +22,28 @@
 // changed while it was moving, the largest single-frame jump, the frame times. Frame times alone can
 // read 16.7 ms on a scrub a person sees as stepping; the moved-on count and the sheet show it. The verdict word is a hint for the reader, who writes `seen:` from the
 // sheet; it is not a pass.
+// A new headless browser compiles its drawing code at the first motion and shows no frame for 200-300 ms there while the
+// page itself keeps running (2.1.2; measured with and without screenshots). So the motion runs once unrecorded in the
+// same browser, then is recorded. A frame gap in which the page's timers kept running is the browser's, not the page's:
+// when it hides more than a third of the motion the reading is repeated (3 at most), then the verdict is
+// `not observed`, neither even nor uneven. A gap in which the timers stopped too is the page blocking itself: uneven.
+// What a visitor's first drawing costs on a real device is not measured here.
 // Exit 0 even, 1 uneven (moved on fewer than half of the frames between its first and last change, or
-// one frame carried more than a third of the travel), 2 usage or browser error.
+// one frame carried more than a third of the travel), 2 usage or browser error, 3 not observed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launch, allowedUrl } from './capture-cdp.mjs';
+import { launch, openTarget } from './capture-cdp.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const SAMPLER_JS = (selector) => `(() => {
+// with `wait` (installed before the page loads) it starts as soon as the element is there and has a box
+export const SAMPLER_JS = (selector, wait = false) => `(() => {
+  const start = () => {
   const el = document.querySelector(${JSON.stringify(selector)});
-  if (!el) return false;
-  const w = window.__joedesignFilm = { samples: [], run: true };
+  if (!el${wait ? " || document.readyState === 'loading' || !el.getBoundingClientRect().width" : ''}) return false;
+  const w = window.__joedesignFilm = { samples: [], run: true, beats: 0 };
+  setInterval(() => { w.beats += 1; }, 4); // runs on while the page is not blocked, whether or not frames are drawn
   let canvasCtx = null;
   if (el instanceof HTMLCanvasElement) { try { canvasCtx = el.getContext('2d', { willReadFrequently: true }); } catch { canvasCtx = null; } }
   const read = () => {
@@ -39,11 +52,13 @@ export const SAMPLER_JS = (selector) => `(() => {
     if (el instanceof HTMLVideoElement) sig = 't' + el.currentTime.toFixed(3);
     else if (canvasCtx) { try { const d = canvasCtx.getImageData(0, 0, el.width, el.height).data; let h = 0;
       for (let i = 0; i < d.length; i += 4 * 997) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) >>> 0; sig = 'c' + h; } catch { sig = ''; } }
-    return { t: performance.now(), x: r.left, y: r.top, w: r.width, h: r.height, tr: s.transform, op: s.opacity, cp: s.clipPath, fl: s.filter, sig, f: el.dataset.frame || '' };
+    return { t: performance.now(), x: r.left, y: r.top, w: r.width, h: r.height, tr: s.transform, op: s.opacity, cp: s.clipPath, fl: s.filter, sig, f: el.dataset.frame || '', b: w.beats };
   };
   const tick = () => { if (!w.run) return; w.samples.push(read()); requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   return true;
+  };
+  ${wait ? 'const poll = () => { if (!start()) requestAnimationFrame(poll); }; poll(); return true;' : 'return start();'}
 })()`;
 
 // a clip-path or filter change is motion too (an inset shrinking, a blur easing): summed change of its numbers in px
@@ -70,7 +85,8 @@ export function motionStats(samples) {
     const move = Math.hypot((b.x + bx) - (a.x + ax), (b.y + by) - (a.y + ay)) + Math.abs(b.w - a.w) + Math.abs(b.h - a.h) +
       shapeShift(a.cp, b.cp) + shapeShift(a.fl, b.fl);
     const other = a.op !== b.op || a.sig !== b.sig || a.f !== b.f;
-    steps.push({ dt: b.t - a.t, move, changed: move > 0.01 || other });
+    const dt = b.t - a.t;
+    steps.push({ dt, move, changed: move > 0.01 || other, ran: b.b !== undefined && b.b - a.b >= dt / 16 });
   }
   const first = steps.findIndex((s) => s.changed);
   const last = steps.length - 1 - [...steps].reverse().findIndex((s) => s.changed);
@@ -83,10 +99,17 @@ export function motionStats(samples) {
   const travel = window.reduce((t, s) => t + s.move, 0);
   const largest = Math.max(...window.map((s) => s.move));
   const share = travel > 0 ? largest / travel : 0;
-  const uneven = window.length >= 6 && (moved < window.length / 2 || share > 1 / 3);
+  // frame gaps with the page still running: the browser drew nothing, so what a person would see there is unknown
+  const span = window.reduce((t, s) => t + s.dt, 0);
+  const gaps = window.filter((s) => s.ran && s.dt > Math.max(50, 4 * pct(0.5)));
+  const hidden = gaps.length ? Math.max(gaps.reduce((t, s) => t + s.dt, 0) / span, travel > 0 ? gaps.reduce((t, s) => t + s.move, 0) / travel : 0) : 0;
+  const blocked = window.some((s) => s.dt > Math.max(50, 4 * pct(0.5)) && !s.ran && travel > 0 && s.move / travel > 1 / 3 && samples[0].b !== undefined);
+  const uneven = blocked || window.length >= 6 && (moved < window.length / 2 || share > 1 / 3);
   return { frames: steps.length, motion_frames: window.length, moved_on: moved, still_while_moving: window.length - moved,
     travel_px: +travel.toFixed(1), largest_step_px: +largest.toFixed(1), largest_step_share: +share.toFixed(3),
-    frame_time: frameTime, verdict: uneven ? 'uneven' : 'even' };
+    starts_at_ms: Math.round(samples[first + 1].t), ends_at_ms: Math.round(samples[last + 1].t),
+    frame_gaps: gaps.map((s) => Math.round(s.dt)), hidden_share: +hidden.toFixed(3),
+    frame_time: frameTime, verdict: hidden > 1 / 3 ? 'not observed' : uneven ? 'uneven' : 'even' };
 }
 
 function sheetHtml(shots, title) {
@@ -97,23 +120,32 @@ img{width:100%;display:block;border:1px solid #ccc}figure{margin:0}</style><h1>$
 }
 
 export async function film(options) {
-  const url = allowedUrl(options.url);
+  const target = await openTarget(options);
+  try { return await filmAt(target.url, options); } finally { await target.close(); }
+}
+
+async function filmAt(url, options) {
   const out = path.resolve(options.out);
   fs.mkdirSync(out, { recursive: true });
   const browser = await launch(options.executable);
   const [width, height] = options.size;
-  const shots = [];
+  const fromLoad = Boolean(options.time) && options.settle === undefined && !options.scrollTo;
+  let shots = [];
   let samples = [];
-  try {
+  let stats = null;
+  let readings = 0;
+  // one run of the motion in a new page of the same browser; `record` keeps the shots
+  const run = async (record) => {
+    shots = [];
     const page = await browser.page();
     try {
       await page.setup({ width, height, dpr: 1 });
       if (options.swipe) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-      await page.goto(url.href, options.settle);
+      if (fromLoad) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: SAMPLER_JS(options.track, true) });
+      await page.goto(url.href, fromLoad ? 0 : options.settle ?? 500);
       if (options.scrollTo) { await page.evaluate(`window.scrollTo(0, ${options.scrollTo})`); await sleep(300); }
-      if (!(await page.evaluate(SAMPLER_JS(options.track)))) throw new Error(`no element for --track ${options.track}`);
-      await sleep(200);
-      const total = options.time ? options.time : options.notches * options.interval;
+      if (fromLoad ? !(await page.evaluate(`!!document.querySelector(${JSON.stringify(options.track)})`)) : !(await page.evaluate(SAMPLER_JS(options.track)))) throw new Error(`no element for --track ${options.track}`);
+      if (!fromLoad) await sleep(200);
       const shotEvery = Math.max(1, Math.round((options.time ? options.time / options.interval : options.notches) / options.shots));
       const steps = options.time ? Math.ceil(options.time / options.interval) : options.notches;
       for (let i = 0; i < steps; i += 1) {
@@ -131,20 +163,28 @@ export async function film(options) {
         } else if (!options.time) await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: options.delta });
         const rest = options.interval - (Date.now() - t0);
         if (rest > 0) await sleep(rest);
-        if (i % shotEvery === 0 || i === steps - 1) {
+        if (record && (i % shotEvery === 0 || i === steps - 1)) {
           const file = path.join(out, `${options.name}-${String(shots.length + 1).padStart(2, '0')}.png`);
+          const at = Math.round(await page.evaluate('performance.now()'));
           await page.shot(file);
-          shots.push({ file, label: options.time ? `${Math.round(((i + 1) / steps) * total)} ms` : `after ${options.swipe ? 'swipe' : 'notch'} ${i + 1}` });
+          shots.push({ file, label: options.time ? `${at} ms` : `after ${options.swipe ? 'swipe' : 'notch'} ${i + 1}` });
         }
       }
       await sleep(900);
-      const tail = path.join(out, `${options.name}-${String(shots.length + 1).padStart(2, '0')}.png`);
-      await page.shot(tail);
-      shots.push({ file: tail, label: 'settled' });
-      samples = await page.evaluate('(() => { const w = window.__joedesignFilm; w.run = false; return w.samples; })()');
+      if (record) {
+        const tail = path.join(out, `${options.name}-${String(shots.length + 1).padStart(2, '0')}.png`);
+        await page.shot(tail);
+        shots.push({ file: tail, label: 'settled' });
+      }
+      samples = await page.evaluate('(() => { const w = window.__joedesignFilm; if (!w) return []; w.run = false; return w.samples; })()');
+      if (samples.length < 2) throw new Error(`--track ${options.track} never had a box to watch`);
     } finally {
       page.close();
     }
+  };
+  try {
+    if (!options.cold) await run(false);
+    do { await run(true); stats = motionStats(samples); readings += 1; } while (stats.verdict === 'not observed' && !options.cold && readings < 3);
     const sheetPage = await browser.page();
     try {
       const htmlFile = path.join(out, `${options.name}-sheet.html`);
@@ -159,9 +199,8 @@ export async function film(options) {
   } finally {
     await browser.close();
   }
-  const stats = motionStats(samples);
   const rel = (f) => path.relative(process.cwd(), f).split(path.sep).join('/');
-  const result = { url: url.href, size: `${width}x${height}`, track: options.track,
+  const result = { url: url.href, ...(options.site ? { site: options.site } : {}), rehearsed: !options.cold, readings, size: `${width}x${height}`, track: options.track,
     gesture: options.time ? { time_ms: options.time } : options.swipe ? { swipe_px: options.delta, swipes: options.notches, interval_ms: options.interval } : { wheel_px: options.delta, notches: options.notches, interval_ms: options.interval },
     stats, sheet: rel(path.join(out, `${options.name}-sheet.png`)), shots: shots.map((s) => ({ path: rel(s.file), label: s.label })) };
   fs.writeFileSync(path.join(out, `${options.name}-frames.json`), `${JSON.stringify({ ...result, samples }, null, 1)}\n`);
@@ -169,11 +208,13 @@ export async function film(options) {
 }
 
 function parseArgs(argv) {
-  const o = { size: [1440, 900], delta: 100, notches: 8, interval: 120, time: 0, shots: 8, settle: 500, name: 'motion' };
+  const o = { size: [1440, 900], delta: 100, notches: 8, interval: 120, time: 0, shots: 8, name: 'motion' };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     const v = () => { i += 1; if (i >= argv.length) throw new Error(`${a} needs a value`); return argv[i]; };
     if (a === '--url') o.url = v();
+    else if (a === '--site') o.site = v();
+    else if (a === '--cold') o.cold = true;
     else if (a === '--out') o.out = v();
     else if (a === '--size') { o.size = v().split('x').map(Number); if (o.size.length !== 2 || o.size.some((n) => !Number.isInteger(n) || n < 1)) throw new Error('--size is WxH'); }
     else if (a === '--track') o.track = v();
@@ -188,25 +229,27 @@ function parseArgs(argv) {
     else if (a === '--browser') o.executable = v();
     else throw new Error(`unknown option ${a}`);
   }
-  if (!o.url || !o.out || !o.track) throw new Error('--url, --out and --track are required');
+  if (!(o.url || o.site) || !o.out || !o.track) throw new Error('--url (or --site), --out and --track are required');
   return o;
 }
 
 async function main(argv) {
   let options;
   try { options = parseArgs(argv); } catch (error) {
-    process.stderr.write(`filmstrip: ${error.message}\nusage: node filmstrip.mjs --url URL --track SELECTOR --out DIR [--size 1440x900] ` +
-      '[--wheel 100x8 | --swipe 300x4 | --time 2000] [--interval 120] [--shots 8] [--scroll-to Y] [--name motion] [--browser PATH]\n');
+    process.stderr.write(`filmstrip: ${error.message}\nusage: node filmstrip.mjs (--url URL | --site FOLDER [--url /path]) --track SELECTOR --out DIR [--size 1440x900] ` +
+      '[--wheel 100x8 | --swipe 300x4 | --time 2000] [--interval 120] [--shots 8] [--settle MS] [--scroll-to Y] [--cold] [--name motion] [--browser PATH]\n');
     return 2;
   }
   const r = await film(options);
   const s = r.stats;
   process.stdout.write(`${r.size} ${r.track}: moved on ${s.moved_on} of ${s.motion_frames} frames while moving ` +
     `(${s.still_while_moving} still), largest single-frame step ${s.largest_step_px}px = ${Math.round(s.largest_step_share * 100)}% of ${s.travel_px}px; ` +
-    `frame time median ${s.frame_time.median_ms} ms, p95 ${s.frame_time.p95_ms} ms -> ${s.verdict}\n` +
+    `frame time median ${s.frame_time.median_ms} ms, p95 ${s.frame_time.p95_ms} ms` +
+    `${s.starts_at_ms !== undefined && options.time ? `; starts at ${s.starts_at_ms} ms, ends at ${s.ends_at_ms} ms after navigation` : ''} -> ${s.verdict}\n` +
+    `${s.verdict === 'not observed' ? `the browser drew no frame for ${s.frame_gaps.join(' + ')} ms of the motion while the page kept running, in ${r.readings} reading(s): this says nothing about the motion; run again on an idle machine or watch a real browser\n` : ''}` +
     `look at ${r.sheet}, then write: motion watched ${options.name} | watched | ${r.size} x ${r.gesture.time_ms ? `${r.gesture.time_ms} ms` : `${options.swipe ? "swipe" : "wheel"} ${options.delta}px x ${options.notches}`} | rendered | ` +
-    `seen: <how it moves> (sheet ${r.sheet}; moved on ${s.moved_on} of ${s.motion_frames} frames)\n`);
-  return s.verdict === 'uneven' ? 1 : 0;
+    `seen: <how it moves> (sheet ${r.sheet}; moved on ${s.moved_on} of ${s.motion_frames} frames, largest step ${Math.round(s.largest_step_share * 100)}%, verdict ${s.verdict})\n`);
+  return s.verdict === 'uneven' ? 1 : s.verdict === 'not observed' ? 3 : 0;
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {

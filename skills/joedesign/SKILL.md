@@ -294,7 +294,7 @@ required when the report changes or measures the screen. Visible changes then ne
 - After `--before`, its `moved` line too (elements moved or resized by 4px or more); the text
   names each element it lists, and `display unchanged` is refused beside a non-zero move (R18).
 Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
-that is uneven (or whose copied tool reading is), a FAIL or not-run critique until a passing
+that is uneven or `not observed` (or whose copied tool reading is), a FAIL or not-run critique until a passing
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
 ID with no results line (not one written `ID (superseded by Dn)`), and `design checks: none ran` on changed visible files (` none-ran
 open 1`). Shot map rows need a reference file or URL and a time. `--project` adds the REACH
@@ -345,7 +345,12 @@ does not own that work ledger or grant user acceptance. The collector
 same request to `scripts/capture-cdp.mjs`, which drives an installed Chrome or Edge
 headless over the DevTools protocol (`CHROME_PATH`, else the usual install paths;
 Node 22+). That script also takes full-page captures directly (`--url <local preview>
---sizes 1024x768,360x640 --dpr 2 --out <dir>`). Neither installs anything; `doctor`
+--sizes 1024x768,360x640 --dpr 2 --out <dir>`). For a plain folder of files give it,
+`page-audit.mjs` and `filmstrip.mjs` `--site <folder>` instead of starting a server: each
+serves that folder on a port the system picks and stops with the script, so a server left on
+a hand-picked port cannot answer with another project's page (an own measuring script imports
+`serveSite` from `capture-cdp.mjs`). With a dev server, use the URL that server printed.
+Neither installs anything; `doctor`
 reports which route is available. Where the environment allows only named ports, set
 `JOEDESIGN_CDP_PORT=<port>`: every script that starts a browser then listens there, and
 refuses a port another debugger already holds.

@@ -3,6 +3,7 @@
 // launch as capture-cdp.mjs; Node 22+, installed Chrome or Edge, nothing to install).
 //
 //   node page-audit.mjs --url http://localhost:5173/ --sizes 1440x900,390x844,360x640 --out <dir>
+//        (--site <folder> in place of --url http://...: the script serves that folder on a free port; --url /path picks the page)
 //        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH] [--before <dir>/home-audit.json]
 //
 // What it reads, at every size (2.1.0 postmortem gates; each check is a defect class that measured
@@ -16,7 +17,7 @@
 //   reach    every destination linked from the header or navigation at the widest size, and every
 //            function offered there that is not a link (search; named header buttons such as a cart),
 //            is reachable at every other size: visible and hit-testable, or inside a menu that a
-//            visible toggle opens
+//            visible toggle opens; a same-page link (`#shop`) is a destination too (2.1.2), `#` and `#top` are not
 //   type, assets, tokens   the three largest text sizes, the image/font/video files the page loads,
 //            and the :root custom properties with the rules that use them; with --before (an audit of the
 //            page before the change) the script compares them and prints `hierarchy`, `assets` and `tokens`
@@ -31,7 +32,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { launch, allowedUrl } from './capture-cdp.mjs';
+import { launch, openTarget } from './capture-cdp.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const frames = (page, n = 2) => page.evaluate(`new Promise((r) => { let k = ${n}; const f = () => (--k ? requestAnimationFrame(f) : r(true)); requestAnimationFrame(f); })`);
@@ -119,14 +120,20 @@ export const CLIP_JS = `(() => {
   return found.filter((f) => { const k = f.text + f.by + f.edge; if (seen.has(k)) return false; seen.add(k); return true; });
 })()`;
 
+// a link's destination: path and query, plus the fragment when it stays on this page; '' for the page itself (#, #top)
+const DEST_JS = `(a) => { const u = new URL(a.href, location.href), page = u.pathname + u.search;
+    if (page !== location.pathname + location.search) return page;
+    return u.hash.length > 1 && u.hash.toLowerCase() !== '#top' ? page + u.hash : ''; }`;
+
 export const NAV_JS = `(() => {
+  const dest = ${DEST_JS};
   const links = [...document.querySelectorAll('header a[href], nav a[href], [role="navigation"] a[href]')];
   const seen = new Map();
   for (const a of links) { const u = new URL(a.href, location.href); if (u.origin !== location.origin && u.protocol !== 'file:') continue;
-    const key = u.pathname + u.search; if (key === location.pathname + location.search) continue;
+    const key = dest(a); if (!key) continue;
     if (!seen.has(key)) seen.set(key, (a.getAttribute('aria-label') || a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40)); }
   // functions that are not links: search, and named header buttons (cart, account), keyed fn:<name>
-  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const search = /search|검색/i;
   const fields = [...document.querySelectorAll('input, [role="search"], [role="searchbox"]')].filter((e) => vis(e) && (e.type === 'search' || e.closest('[role="search"]') || e.getAttribute('role') === 'searchbox' || search.test(name(e) + ' ' + (e.name || ''))));
@@ -148,14 +155,15 @@ export const reachJs = (dests) => `(() => {
     if (y < 0 || y > innerHeight) return true;
     const hit = document.elementFromPoint(Math.min(Math.max(x, 0), innerWidth - 1), y);
     return !!hit && (hit === a || a.contains(hit) || hit.contains(a)); };
+  const dest = ${DEST_JS};
   const all = [...document.querySelectorAll('a[href]')];
-  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
   const fn = (h) => { const want = h.slice(3);
     if (want === 'search') { const search = /search|검색/i;
       return [...document.querySelectorAll('input, [role="searchbox"], button, [role="button"], a[href]')].some((e) => ok(e) &&
         (e.type === 'search' || e.closest('[role="search"]') || e.getAttribute('role') === 'searchbox' || search.test(name(e) + ' ' + (e.name || '')))); }
     return [...document.querySelectorAll('button, [role="button"], a[href]')].some((e) => ok(e) && name(e) === want); };
-  return want.filter((h) => h.startsWith('fn:') ? !fn(h) : !all.some((a) => { const u = new URL(a.href, location.href); return u.pathname + u.search === h && ok(a); }));
+  return want.filter((h) => h.startsWith('fn:') ? !fn(h) : !all.some((a) => dest(a) === h && ok(a)));
 })()`;
 
 // visible menu toggles, marked so the driver can click them with a real pointer
@@ -359,12 +367,16 @@ const sha = (file) => createHash('sha256').update(fs.readFileSync(file)).digest(
 const rel = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
 
 export async function audit(options) {
-  const url = allowedUrl(options.url);
+  const target = await openTarget(options);
+  try { return await auditAt(target.url, options); } finally { await target.close(); }
+}
+
+async function auditAt(url, options) {
   const out = path.resolve(options.out);
   fs.mkdirSync(out, { recursive: true });
   const sizes = [...options.sizes].sort((a, b) => b[0] - a[0]);
   const browser = await launch(options.executable);
-  const result = { url: url.href, browser: browser.product, dpr: options.dpr, scroll: options.scroll, sizes: [], findings: 0 };
+  const result = { url: url.href, ...(options.site ? { site: options.site } : {}), browser: browser.product, dpr: options.dpr, scroll: options.scroll, sizes: [], findings: 0 };
   let dests = null;
   try {
     for (const [width, height] of sizes) {
@@ -427,6 +439,9 @@ export function summarize(result, jsonPath) {
     for (const r of s.reach) lines.push(`${s.size} reach: ${safeDecode(r.href)} "${r.text}" ${r.why}`);
   }
   const n = result.sizes.length;
+  const dests = result.sizes[0]?.destinations;
+  if (dests) lines.push(`reach: ${dests.length} destination(s) read at ${result.sizes[0].size}, looked for at ${n - 1} other size(s)` +
+    `${dests.length ? `: ${dests.slice(0, 12).map((d) => `"${d.text}"`).join(', ')}` : ' (no link or named button in the header or navigation: reachability was not tested)'}`);
   lines.push(`suggested line: page-audit | ${result.findings} finding(s) | ${n} size${n === 1 ? '' : 's'} x ${result.scroll.length} scroll position(s) | rendered | ${jsonPath}`);
   lines.push(`captures to read for the composition line: ${result.sizes.map((s) => s.captures[0]?.path).join(', ')}`);
   return lines.join('\n');
@@ -438,6 +453,7 @@ function parseArgs(argv) {
     const a = argv[i];
     const v = () => { i += 1; if (i >= argv.length) throw new Error(`${a} needs a value`); return argv[i]; };
     if (a === '--url') o.url = v();
+    else if (a === '--site') o.site = v();
     else if (a === '--out') o.out = v();
     else if (a === '--sizes') {
       o.sizes = v().split(',').map((s) => s.split('x').map(Number));
@@ -452,14 +468,14 @@ function parseArgs(argv) {
     else if (a === '--before') o.before = v();
     else throw new Error(`unknown option ${a}`);
   }
-  if (!o.url || !o.out) throw new Error('--url and --out are required');
+  if (!(o.url || o.site) || !o.out) throw new Error('--url (or --site) and --out are required');
   return o;
 }
 
 async function main(argv) {
   let options;
   try { options = parseArgs(argv); } catch (error) {
-    process.stderr.write(`page-audit: ${error.message}\nusage: node page-audit.mjs --url URL --out DIR [--sizes 1440x900,390x844] ` +
+    process.stderr.write(`page-audit: ${error.message}\nusage: node page-audit.mjs (--url URL | --site FOLDER [--url /path]) --out DIR [--sizes 1440x900,390x844] ` +
       '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH] [--before AUDIT.json]\n');
     return 2;
   }

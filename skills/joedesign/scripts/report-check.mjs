@@ -677,13 +677,14 @@ export function analyze(text, options = {}) {
     const spot = last(r);
     const seenWhy = seenProblem(spot);
     if (seenWhy) add(r.no, 'R11', r.name, `a motion watched line names the recording or filmstrip sheet file and says what was seen in it (${seenWhy})`);
-    if (/issue|uneven|stepped|fail|\uB04A|\uBB38\uC81C/i.test(r.cells[1]) && !WAIVED.test(spot)) open.push(['motion', `${r.name}: ${r.cells[1]}`]);
+    if (/issue|uneven|stepped|not observed|fail|\uB04A|\uBB38\uC81C|\uBBF8\uAD00\uCC30/i.test(r.cells[1]) && !WAIVED.test(spot)) open.push(['motion', `${r.name}: ${r.cells[1]}`]);
     else if (!WAIVED.test(spot)) {
       // the result cell says even, but the tool's own reading copied into the line says otherwise
       const rest = r.cells.slice(2).join(' ');
       const low = [...rest.matchAll(/moved\s+on\s+(\d+)\s+of\s+(\d+)|\b(\d+)\s*(?:of|\/)\s*(\d+)\s+frames/gi)]
         .find((m) => Number(m[1] ?? m[3]) < Number(m[2] ?? m[4]) / 2);
-      if (/\buneven\b|\bstepped\b/i.test(rest) || low) open.push(['motion', `${r.name}: result ${r.cells[1]} but the line reads ${low ? low[0] : 'uneven'}`]);
+      const word = (rest.match(/\buneven\b|\bstepped\b|\bverdict not observed\b/i) || [])[0];
+      if (word || low) open.push(['motion', `${r.name}: result ${r.cells[1]} but the line reads ${low ? low[0] : word.toLowerCase()}`]);
     }
   }
 
