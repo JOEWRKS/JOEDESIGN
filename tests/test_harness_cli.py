@@ -101,7 +101,9 @@ class CLITests(unittest.TestCase):
         for entry in report.values():
             if entry['path'] and entry['status'] == 'AVAILABLE' and Path(entry['path']).name == 'SKILL.md':
                 self.assertFalse(entry['path'].casefold().startswith(real_home) and
-                                 not entry['path'].casefold().startswith(str(self.root.resolve()).casefold()))
+                                 # the fixture folder, or this checkout itself when it is cloned under the home folder
+                                 not any(entry['path'].casefold().startswith(str(base.resolve()).casefold())
+                                         for base in (self.root, Path(__file__).parents[1])))
         del env['CODEX_HOME']
         report = json.loads(run(env).stdout)['dependencies']
         self.assertEqual(Path(report['ui-ux-pro-max']['path']),

@@ -1,3 +1,7 @@
+# Every checkout holds the committed bytes: recorded evidence and archived packages are checked by SHA-256, so a
+# Windows clone with core.autocrlf=true must not convert line ends.
+* -text
+
 # Preserve recorded output bytes; do not normalize evidence or lint its whitespace.
 /evals/v1-release-candidate-20261013/install-r1/*.txt -text -whitespace
 /evals/v1-release-candidate-20261013/install-r1/summary.json -text -whitespace

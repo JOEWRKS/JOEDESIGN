@@ -1,6 +1,12 @@
 # JOEDESIGN repository
 
-## T049 2.1.3: 브라우저 임시 파일을 남기지 않기 (2026-12-21, 현재)
+## T050 2.1.4 후보: 위임 표 대조, 숨긴 내용, 자동 검사 (2026-12-21, 현재, 게시 전)
+
+- 지시: 사용자 "4건 보강하기"(2026-12-21). 브랜치 `claude/reinforce-214`, 로컬 커밋.
+- 변경: report-check P5(JOEFLOW 위임 표의 지킬 것마다 규칙 행), R17(사라진 내용은 local repair 아님), `.github/workflows/tests.yml`, `.gitattributes` `* -text`.
+- 남은 것: 게시(main 합치기·푸시·태그·Release·개인 설치)는 사용자 승인. GitHub에서의 첫 자동 검사는 푸시 뒤에 확인.
+
+## T049 2.1.3: 브라우저 임시 파일을 남기지 않기 (2026-12-21)
 
 - 지시: 사용자 "고치기", "남은 문제 … 해결 후 게시"(2026-12-21).
 - 변경: capture-cdp `launch`와 capture.mjs가 임시 폴더를 실행 뒤 지운다. 시험 `tests/browser-cleanup-213.tests.mjs` 3건.

@@ -131,7 +131,7 @@ holds a `composition` line (full-page captures at the narrowest and widest size,
 `seen:` naming the capture file and what it shows), a `page-audit` line, and, for motion, a `motion watched` line
 from a filmstrip; material and new-direction work add a `critique` line and one line per
 specialist (`run` with its SKILL.md path and sha256, or `not run`). A local repair adds the
-`hierarchy` line from `page-audit.mjs --before` (a `changed` hierarchy is material work) and its
+`hierarchy` line from `page-audit.mjs --before` (a `changed` hierarchy, or content no longer shown without a decision, is material work) and its
 `moved` line, whose elements the text names (what moved, by how much, whether meant), and
 `affected rows:` also lists the rows that read a file, token or font role the change moved. A
 failure called unrelated to this change names the same check's result on the pre-change commit

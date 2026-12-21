@@ -83,7 +83,10 @@ changes or measures the screen without `work kind:`, and, for a visible change, 
 a `composition` line (full-page captures at ≤480 and ≥1024, `seen:` naming the file in at
 least five words) and a `page-audit` line, and for material or new-direction work one
 without a `critique` line and one line per specialist. A local repair needs the `hierarchy` line
-`page-audit.mjs --before` prints, and a `changed` one is refused as a local repair (R17); an
+`page-audit.mjs --before` prints, and a `changed` one is refused as a local repair (R17). So is a `moved` line reading `N no longer shown`
+(2.1.4: outermost elements gone at some size; one appeared element of the same tag offsets one gone, so a
+reworded text is no loss), unless the element's `before:`/`after:` pair cites the approved decision or quotes
+the user's acceptance; an
 `assets` or `tokens` line reading `changed` needs an `affected rows:` line (R17). The `moved` line `--before` prints is copied, the report's text names each element it lists, a `display unchanged` line beside a non-zero move is refused, and a compare line that disagrees with the two audits it cites (when they are where the report is read) is refused (R18). A step that found a problem or did
 not run (page-audit findings, composition `issues`, an uneven or `not observed` `motion watched` line or one
 whose copied tool reading is, critique FAIL or not run without a passing
@@ -96,7 +99,9 @@ even nor uneven. Consumer contract (JOENESS): only exit 0
 supports a completion claim; exit 3 means the stamp is genuine and the work is not
 complete; the stamp's prefix `report-check: ok <chars> chars <sha8>` is unchanged, so an
 older consumer that matches the prefix still reads it. With `--project DIR` the script
-reads DESIGN.md (a REACH row with a size ≤480; a rule row for each decision Dn the
+reads the `JOEFLOW:DELEGATIONS` table of `product-definition/<slug>/MASTER_PLANNING_SPEC.md` (2.1.4, P5: each
+record with a stated bound needs a rule row naming its ID that is not superseded; the script does not judge
+whether the row measures that bound) and DESIGN.md (a REACH row with a size ≤480; a rule row for each decision Dn the
 report names, or `no rule row: <why>`; a decision whose first line removes, replaces,
 withdraws or supersedes something and names another decision or record carries
 `Affected rows:`, and each row it names says `superseded by Dn` in Result or carries Dn;

@@ -299,15 +299,35 @@ export function movedElements(before, after) {
   return items;
 }
 
+// elements that were on screen and no longer are (2.1.4): the outermost ones, after setting aside one appeared element
+// of the same tag per gone element (a reworded heading reads as gone + appeared, and nothing was lost)
+export function lostElements(before, after) {
+  const old = new Set(before.map((x) => x.key)), now = new Set(after.map((x) => x.key));
+  const spare = after.filter((x) => !old.has(x.key));
+  const touch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const lost = [];
+  for (const nearOnly of [true, false]) { // pair in place first, then anywhere
+    for (const o of nearOnly ? before.filter((x) => !now.has(x.key)) : lost.splice(0)) {
+      const i = spare.findIndex((x) => x.tag === o.tag && (!nearOnly || touch(x, o)));
+      if (i >= 0) spare.splice(i, 1); else lost.push(o);
+    }
+  }
+  const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+  return lost.filter((a, i) => !lost.some((b, k) => k !== i && inside(a, b) && (!inside(b, a) || k < i)));
+}
+
 // compare an audit of the page before the change with one after: hierarchy, loaded files, shared tokens
 export function compareAudits(before, after) {
-  const out = { hierarchy: [], assets: [], tokens: [], moved: [], missing: [], movedMissing: [] };
+  const out = { hierarchy: [], assets: [], tokens: [], moved: [], lost: [], missing: [], movedMissing: [] };
   const old = new Map((before.sizes || []).map((s) => [s.size, s]));
   for (const a of after.sizes) {
     const b = old.get(a.size);
     if (!b) { out.missing.push(`${a.size}: not in the before audit`); continue; }
     if (!b.boxes || !a.boxes) out.movedMissing.push(`${a.size}: an audit has no element boxes (re-run the current page-audit on the before state)`);
-    else for (const m of movedElements(b.boxes, a.boxes)) out.moved.push({ ...m, size: a.size });
+    else {
+      for (const m of movedElements(b.boxes, a.boxes)) out.moved.push({ ...m, size: a.size });
+      for (const l of lostElements(b.boxes, a.boxes)) out.lost.push({ name: l.name, tag: l.tag, size: a.size });
+    }
     if (!b.type || !b.assets || !b.tokens) { out.missing.push(`${a.size}: the before audit has no type/assets/tokens reading (re-run page-audit on the before state)`); continue; }
     const [bt, at] = [b.type[0], a.type[0]];
     if (bt && at && (Math.abs(at.px - bt.px) / bt.px >= 0.1 || at.count !== bt.count)) {
@@ -334,7 +354,8 @@ export function compareLines(cmp, n, beforePath, afterPath) {
 }
 
 // `moved | N element(s)`: each element by its quoted name (the report names it in its text), what happened to it and
-// at which sizes; N counts distinct names
+// at which sizes; N counts distinct names. When something shown before is no longer shown, the result cell adds
+// `, K no longer shown` and those elements come first in the list (2.1.4)
 export function movedLine(cmp, span, beforePath, afterPath) {
   const tail = `(before ${beforePath}, after ${afterPath})`;
   const missing = [...cmp.missing, ...(cmp.movedMissing || [])];
@@ -346,9 +367,11 @@ export function movedLine(cmp, span, beforePath, afterPath) {
     e.sizes.push(m.size); e.with = Math.max(e.with, m.with || 0); merged.set(k, e);
   }
   const names = new Set([...merged.values()].map((m) => m.name));
-  const list = [...merged.values()].map((m) => `"${m.name}" ${m.tag} ${m.what} at ${m.sizes.join(', ')}${m.with ? ` (+${m.with} after it)` : ''}`);
+  const lost = new Set((cmp.lost || []).map((l) => `${l.name}|${l.tag}|gone`));
+  const ordered = [...merged].sort((a, b) => lost.has(b[0]) - lost.has(a[0])).map(([, m]) => m);
+  const list = ordered.map((m) => `"${m.name}" ${m.tag} ${m.what} at ${m.sizes.join(', ')}${m.with ? ` (+${m.with} after it)` : ''}`);
   const shown = list.slice(0, 12).join('; ') + (list.length > 12 ? `; +${list.length - 12} more in the audit's compare.moved` : '');
-  return `moved | ${names.size} element(s) | ${span} | rendered | ${shown || `nothing moved or resized by ${MOVE_PX}px or more`} ${tail}`;
+  return `moved | ${names.size} element(s)${lost.size ? `, ${lost.size} no longer shown` : ''} | ${span} | rendered | ${shown || `nothing moved or resized by ${MOVE_PX}px or more`} ${tail}`;
 }
 
 export function rhythmFindings(sections) {

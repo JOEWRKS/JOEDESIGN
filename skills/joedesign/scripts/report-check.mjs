@@ -57,7 +57,7 @@
 // length and SHA-256 prefix of the checked text. The sent report ends with that stamp
 // line so a reader can confirm the checked text is the sent text:
 //   node report-check.mjs --verify SENT.md   (exit 0 when the stamp matches the text above it)
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 
@@ -424,7 +424,7 @@ export function check(text) {
 // `open <n>`, and `--verify` exits 3 (not complete) until a later report closes them. 2.1.0 round 3: a gate
 // reads only what a machine can decide for certain: the `work kind:` and changed-files lines, result lines,
 // the `## Shot map` table, `affected rows:`, the `hierarchy`/`assets`/`tokens` lines page-audit --before prints,
-// and with --project DESIGN.md and TASK.md. Nothing is read from word lists in the report's prose.
+// and with --project DESIGN.md, TASK.md and the definition's delegation table. Nothing is read from word lists in the report's prose.
 const LABEL = (words) => new RegExp(`^\\s*(?:[-*+]\\s*)?\\**\\s*(?:${words})\\s*\\**\\s*[:\uFF1A]\\s*(.*)$`, 'i');
 const CHANGED_LINE = LABEL('\uC5C5\uB370\uC774\uD2B8\\s*\uD30C\uC77C|\uBCC0\uACBD\\s*\uD30C\uC77C|\uBC14\uB010\\s*\uD30C\uC77C|changed(?:\\s+files)?|updated\\s+files|files\\s+changed');
 const KIND_LINE = LABEL('work\\s*kind|\uC791\uC5C5\\s*\uC885\uB958');
@@ -464,6 +464,26 @@ export function seenProblem(cell) {
   const words = said.match(/[A-Za-z]{2,}|[\uAC00-\uD7A3]+|\d+(?:\.\d+)?\s*(?:px|ms|%)/g) || [];
   if (words.length < 5) return `\`seen:\` holds fewer than five words besides the file ("${m[1].trim().slice(0, 40)}"): say what the capture shows (what leads, what repeats, what is cut, how it moves)`;
   return null;
+}
+const LOST_PART = /,\s*(\d+)\s+no longer shown/i;
+// the elements a `moved` line reads as no longer shown: from the two audits it cites, else from the line itself
+function lostIn(r, options) {
+  const spot = r.cells[r.cells.length - 1];
+  const cite = spot.match(/\(before\s+(\S+?),\s+after\s+(\S+?)\)\s*$/);
+  const pair = cite && [readAudit(cite[1], options), readAudit(cite[2], options)];
+  if (pair && pair[0] && pair[1] && audits?.compareAudits) {
+    try { return [...new Set(audits.compareAudits(pair[0], pair[1]).lost.map((l) => l.name))]; } catch { /* read the line */ }
+  }
+  const n = Number((r.cells[1].match(LOST_PART) || [])[1] || 0);
+  return [...new Set([...spot.matchAll(/"([^"]{1,60})"\s+\w+\s+gone\b/g)].slice(0, n).map((m) => m[1]))];
+}
+// its `before:` line names the element (element or content cell, not the route) and the `after:` line under it cites the approved decision or the user's words
+function lossDecided(live, name) {
+  return live.some((l, i) => {
+    if (!/^\s*(?:[-*+]\s*)?\**before\**\s*[:\uFF1A]/i.test(l) || !flat(l.split('|').slice(0, 2).join('|')).includes(flat(name))) return false;
+    const after = live.slice(i + 1).find((x) => x.trim()) || '';
+    return /^\s*(?:[-*+]\s*)?\**after\**\s*[:\uFF1A]/i.test(after) && (DECIDED.test(after) || WAIVED.test(after));
+  });
 }
 const WAIVED = /(?:accepted|waived) by (?:the )?user\s*[:\uFF1A]?\s*["\u201C'\u2018]|\uC0AC\uC6A9\uC790\s*(?:\uC218\uC6A9|\uBA74\uC81C|\uD5C8\uC6A9)\s*[:\uFF1A]?\s*["\u201C'\u2018]/i;
 function visualFiles(lines) {
@@ -520,6 +540,30 @@ export function decisionAffects(para) {
   return { removes, listed: true, none, ids: none ? [] : (value.match(/[A-Za-z][\w-]*/g) || []).filter((t) => /\d|^[A-Z]{2,}$/.test(t)) };
 }
 
+// what the product definition hands to design with a bound (2.1.4): the rows of the generated JOEFLOW:DELEGATIONS table
+// (record | delegated sentence | must stay true) in product-definition/<slug>/MASTER_PLANNING_SPEC.md whose bound is
+// stated. No JOEFLOW project, no spec or no table: nothing to compare.
+export function delegatedBounds(dir) {
+  const base = join(dir, 'product-definition');
+  let slugs = [];
+  try { slugs = readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { return []; }
+  const out = [];
+  for (const slug of slugs) {
+    let spec;
+    try { spec = readFileSync(join(base, slug, 'MASTER_PLANNING_SPEC.md'), 'utf8'); } catch { continue; }
+    const block = spec.match(/<!-- JOEFLOW:DELEGATIONS:BEGIN -->([\s\S]*?)<!-- JOEFLOW:DELEGATIONS:END -->/);
+    for (const line of block ? block[1].split(/\r?\n/) : []) {
+      const t = line.trim();
+      if (!t.startsWith('|') || RULE_ROW.test(t)) continue;
+      const c = t.replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((x) => x.replace(/\\\|/g, '|').trim());
+      const id = (c[0].match(/^[A-Z][A-Z0-9]*-\d+/) || [])[0];
+      if (!id || c.length < 3 || /^(?:-|\(.*\))?$/.test(c[2])) continue;
+      out.push({ id, slug, sentence: c[1], keeps: c[2] });
+    }
+  }
+  return out;
+}
+
 // read a project's DESIGN.md and TASK.md once
 const projectCache = new Map();
 export function loadProject(dir) {
@@ -541,6 +585,7 @@ export function loadProject(dir) {
       }
     }
   }
+  p.delegated = delegatedBounds(dir);
   projectCache.set(dir, p);
   return p;
 }
@@ -759,6 +804,18 @@ export function analyze(text, options = {}) {
         'local repair; write `work kind: material`, which needs a fresh-context critique line');
     }
   }
+  // a local repair does not take away what was on screen (2.1.4): the elements the `moved` line reads as no longer
+  // shown need the user's words or an approved decision in their before/after pair, else the work is material
+  if (building && kind === 'local') {
+    for (const r of rows.filter((x) => /^moved\b/i.test(x.name))) {
+      const lost = lostIn(r, options).filter((name) => !lossDecided(live, name));
+      if (lost.length && !WAIVED.test(last(r))) {
+        add(r.no, 'R17', r.name, `${lost.map((x) => `"${x}"`).join(', ')} was on screen before and is no longer shown: that is not a local repair. ` +
+          'Write `work kind: material`; or, when it was decided, give its pair `before: <element> | <content> | <route>` and `after: hidden | - | - ' +
+          'decided in rev N DEC-xxx` (or `... accepted by the user: "<their words>"`)');
+      }
+    }
+  }
   const moved = rows.filter((r) => /^(?:assets|tokens)\b/i.test(r.name) && /^changed\b/i.test(r.cells[1]));
   if (moved.length && (!aff || /^\s*(?:none|\uC5C6\uC74C)\b/i.test(aff[1]))) {
     add(moved[0].no, 'R17', moved[0].name, 'the page loads other files or a shared token moved: name in `affected rows:` the rule rows ' +
@@ -796,7 +853,8 @@ export function analyze(text, options = {}) {
     let want;
     try { want = audits.compareLines(audits.compareAudits(pair[0], pair[1]), pair[1].sizes.length, cite[1], cite[2]); } catch { continue; }
     const mine = want.map((l) => l.split('|').map((c) => c.trim())).find((c) => c[0] === r.name.toLowerCase().split(/\s/)[0]);
-    if (mine && flat(mine[1]) !== flat(r.cells[1])) {
+    // a `moved` line printed before 2.1.4 has no `no longer shown` part; R17 reads the loss from the audits instead
+    if (mine && flat(mine[1]) !== flat(r.cells[1]) && flat(mine[1].replace(LOST_PART, '')) !== flat(r.cells[1])) {
       add(r.no, 'R18', r.name, `this line says \`${r.cells[1]}\` but the audits it cites give \`${mine[1]}\`: copy the line page-audit printed`);
     }
   }
@@ -860,6 +918,19 @@ export function analyze(text, options = {}) {
               `(never counted as passed, not re-run) or amend the row with ${d} (new rule or threshold) and re-run it`);
           }
         }
+      }
+    }
+    // P5 a value the definition hands to design keeps its bound: a live rule row names the record and measures it
+    if (building && project.design) {
+      const names = (r, id) => r.cells.some((c) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(c));
+      const live5 = project.rows.filter((r) => !/superseded by\s+D\d{1,4}/i.test(r.result));
+      const bare = project.delegated.filter((d) => !live5.some((r) => names(r, d.id)));
+      for (const id of new Set(bare.map((d) => d.id))) {
+        const d = bare.filter((x) => x.id === id);
+        const was = project.rows.some((r) => names(r, id));
+        add(0, 'P5', id, `the product definition (${d[0].slug}) hands design a value with a bound, "${d.map((x) => x.keeps).join(' / ').slice(0, 160)}", and ` +
+          `${was ? 'every Rule coverage row naming it is superseded' : 'no Rule coverage row names it'}: add a row with ${id} whose Rule is that bound and ` +
+          'measure it; a chosen value that breaks the bound is `product decision pending`, not a design choice');
       }
     }
     if (project.design) {

@@ -77,7 +77,9 @@ line with `decided in rev N DEC-xxx` (that revision and decision or record ID) a
 not pending. A value the definition delegates to design (a length, count, size or
 timing) is a design choice only while the decided behavior still exists; a value that
 removes or inverts it (0, none, hidden, off, disabled at some sizes) is `product decision
-pending`, recorded and routed like any other. If the user's own request is that
+pending`, recorded and routed like any other. The delegation table in
+MASTER_PLANNING_SPEC.md lists such values: each with a stated bound (`Must stay true`)
+gets a rule-coverage row that names its record and measures that bound. If the user's own request is that
 behavior, build what the user specified and keep its product record pending: the
 definition is extended in JOEFLOW, not by code or DESIGN.md, and any part of the
 behavior the user did not specify is a product question for that re-entry, not a
@@ -290,7 +292,9 @@ required when the report changes or measures the screen. Visible changes then ne
 - Material or new-direction work: a `critique` line and one line per specialist
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
 - Local repair: the `hierarchy` line `page-audit.mjs --before <before audit>` prints; a
-  `changed` one is refused. Its `assets`/`tokens` lines, when `changed`, need `affected rows:`.
+  `changed` one is refused, and so is content no longer shown (the `moved` line's `N no longer
+  shown`) unless its before/after pair cites `decided in rev N DEC-xxx` or `accepted by the user: "<quote>"`.
+  Its `assets`/`tokens` lines, when `changed`, need `affected rows:`.
 - After `--before`, its `moved` line too (elements moved or resized by 4px or more); the text
   names each element it lists, and `display unchanged` is refused beside a non-zero move (R18).
 Held open: composition `issues`, page-audit findings or `not run`, a `motion watched` line
@@ -298,7 +302,7 @@ that is uneven or `not observed` (or whose copied tool reading is), a FAIL or no
 `re-critique` line or `accepted by user: "<quote>"`, a specialist not run, an `affected rows:`
 ID with no results line (not one written `ID (superseded by Dn)`), and `design checks: none ran` on changed visible files (` none-ran
 open 1`). Shot map rows need a reference file or URL and a time. `--project` adds the REACH
-row, Dn-rule-row and removing-decision (`Affected rows:`, `superseded by Dn`) checks and refuses a second zero-check visible turn; `--audit TASK.md`
+row, delegated-bound (P5), Dn-rule-row and removing-decision (`Affected rows:`, `superseded by Dn`) checks and refuses a second zero-check visible turn; `--audit TASK.md`
 lists zero-check streaks and stamps that do not verify. The check reads text: it cannot
 prove a person looked. By principle, not by the check: a motion change is watched with
 `scripts/filmstrip.mjs`, generated or re-cut media is mapped shot by shot before it is made,
