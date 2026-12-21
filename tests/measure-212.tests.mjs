@@ -55,17 +55,14 @@ const CARD = 'section{height:100vh;display:grid;place-items:center}.card{positio
 const GO = "document.getElementById('h').classList.add('go')";
 const watch = { size: [1440, 900], track: '.card', delta: 100, notches: 8, interval: 120, time: 1500, shots: 4 };
 
-test('filmstrip: a 400 ms hold and a smooth shrink are read whole; 2.1.1 misreads them', needs, async () => {
+test('filmstrip: a 400 ms hold and a smooth shrink are read whole', needs, async () => {
   const dir = site('opening', OPENING(`setTimeout(() => ${GO}, 400)`), CARD);
   const now = await film({ ...watch, site: dir, out: join(tmp, 'film'), name: 'now' });
   assert.equal(now.stats.verdict, 'even', JSON.stringify(now.stats));
   assert.ok(now.stats.starts_at_ms >= 400 && now.stats.starts_at_ms < 900, `hold seen: ${now.stats.starts_at_ms}`);
   assert.ok(now.stats.moved_on > 10);
-  const served = await serveSite(dir);
-  try {
-    const was = await (await old('filmstrip')).film({ ...watch, settle: 500, url: `${served.origin}/`, out: join(tmp, 'film'), name: 'was' });
-    assert.ok(was.stats.verdict !== 'even' || was.stats.largest_step_share > 1 / 3, `control misreads it: ${JSON.stringify(was.stats)}`);
-  } finally { await served.close(); }
+  // No live 2.1.1 control: whether it misreads this page depends on the machine's speed (it read it
+  // correctly on GitHub's runner). The fixed-sample control is in the `filmstrip numbers` test below.
 });
 
 test('filmstrip: a page that blocks itself in mid-motion is still uneven', needs, async () => {
