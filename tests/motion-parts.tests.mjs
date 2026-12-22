@@ -33,6 +33,19 @@ test('icons: a press moves the right part, states flip and flip back, nothing mo
   assert.deepEqual(await parts.evaluate(`document.getAnimations().map((a) => a.effect.target.closest('[data-icon]')?.dataset.icon ?? a.effect.target.className)`), [], 'something still moves after it was turned off');
 });
 
+test('icons: the star fills from below, the ring ends in a pop, the ribbon goes with the lid', needs, async () => {
+  const r = await parts.evaluate(`(async () => { const { DRAWINGS, setIcon, iconProgress, playIcon } = await import('/icons.js');
+    const put = (k) => { const d = document.createElement('div'); d.innerHTML = DRAWINGS[k]; document.body.append(d); d.getBoundingClientRect(); return d.firstChild; }, part = (s, p) => s.querySelector('[data-p="' + p + '"]'), hold = (s, t) => s.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = t; });
+    const star = put('fill'), level = () => parseFloat(getComputedStyle(part(star, 'fill')).getPropertyValue('--ji-level')), levels = [level()];
+    setIcon(star, true); for (const t of [200, 420, 820]) { hold(star, t); levels.push(level()); }
+    const ring = put('progress'); iconProgress(ring, 0.5); const early = part(ring, 'body').getAnimations().length; iconProgress(ring, 1); hold(ring, 410); const pop = new DOMMatrix(getComputedStyle(part(ring, 'body')).transform).a; iconProgress(ring, 0.2); const after = part(ring, 'body').getAnimations().length;
+    const gift = put('squash-stretch'), lid = part(gift, 'lid').getAttribute('d'), box = gift.querySelector('path:not([data-p])').getAttribute('d');
+    [star, ring, gift].forEach((s) => s.parentNode.remove()); return { levels, early, pop, after, lid, box }; })()`);
+  const [a, b, c, d] = r.levels; assert.ok(a > 100 && b < a - 8 && b > 60 && c < b - 15 && c > 10 && d < 0, `levels ${r.levels}`);
+  assert.deepEqual([r.early, r.after], [0, 0]); assert.ok(r.pop > 1.1, `pop ${r.pop}`);
+  assert.match(r.lid, /M12 7\.5v4/); assert.match(r.box, /M12 11\.5V21/);
+});
+
 test('icons: every part sits inside its own icon, the ring on its track and the rays around the star', needs, async () => {
   const out = await parts.evaluate(`(async () => { const { DRAWINGS, iconProgress } = await import('/icons.js'); const wrong = [];
     for (const [k, html] of Object.entries(DRAWINGS)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:100px;top:100px'; d.innerHTML = html; document.body.append(d); const s = d.firstChild; s.style.cssText = 'width:240px;height:240px'; if (k === 'progress') iconProgress(s, 0.5);

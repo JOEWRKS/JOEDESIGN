@@ -80,7 +80,7 @@ $('#groups').innerHTML = GROUPS.map(([t, d, set]) => `<section class="group"><di
 document.querySelectorAll('.icons button').forEach((b) => {
   if (b.dataset.k !== 'progress') { iconButton(b); return; }
   let timer; const svg = b.firstElementChild;
-  b.onclick = () => { clearInterval(timer); let v = 0; iconProgress(svg, 0); timer = setInterval(() => { v += 0.09 + (v * 13 % 1) * 0.08; iconProgress(svg, v); if (v >= 1) clearInterval(timer); }, 160); };
+  b.onclick = () => { clearInterval(timer); let v = 0; iconProgress(svg, 0); timer = setInterval(() => { v += 0.2 + (v * 13 % 1) * 0.12; iconProgress(svg, v); if (v >= 1) clearInterval(timer); }, 110); };
 });
 C.tabs($('#tabs')); C.accordion($('#folds'));
 C.menu($('#menub'), $('#menu'), { onPick: (i, el) => { $('#picked').textContent = `보는 순서: ${el.textContent}`; } });

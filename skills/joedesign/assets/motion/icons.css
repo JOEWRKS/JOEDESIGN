@@ -6,8 +6,12 @@
 /* states */
 .ji[data-icon="pop"] [data-p="body"] { transition: fill var(--dur-state) linear; }
 .ji[data-icon="pop"][data-on="true"] [data-p="body"], .ji[data-icon="burst"] [data-p="body"] { fill: currentColor; }
-.ji[data-icon="fill"] [data-p="fill"] { fill: currentColor; clip-path: inset(100% -2px -2px -2px); transition: clip-path var(--dur-panel) var(--ease-arrive); }
-.ji[data-icon="fill"][data-on="true"] [data-p="fill"] { clip-path: inset(-2px); }
+@property --ji-level { syntax: '<percentage>'; inherits: false; initial-value: 102%; }
+@property --ji-slosh { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+/* a liquid: the level climbs slowly enough to be seen, icons.js rocks its surface */
+.ji[data-icon="fill"] [data-p="fill"] { --ji-level: 102%; fill: currentColor; stroke: none; transition: --ji-level var(--dur-panel) var(--ease-leave);
+  clip-path: polygon(-6% calc(var(--ji-level) + var(--ji-slosh) * -1), 6% calc(var(--ji-level) + var(--ji-slosh) * -0.55), 18% calc(var(--ji-level) + var(--ji-slosh) * 0.25), 30% calc(var(--ji-level) + var(--ji-slosh) * 0.9), 42% calc(var(--ji-level) + var(--ji-slosh) * 1), 50% calc(var(--ji-level) + var(--ji-slosh) * 0.55), 58% calc(var(--ji-level) + var(--ji-slosh) * -0.1), 70% calc(var(--ji-level) + var(--ji-slosh) * -0.85), 82% calc(var(--ji-level) + var(--ji-slosh) * -1), 94% calc(var(--ji-level) + var(--ji-slosh) * -0.35), 106% calc(var(--ji-level) + var(--ji-slosh) * 0.4), 106% 115%, -6% 115%); }
+.ji[data-icon="fill"][data-on="true"] [data-p="fill"] { --ji-level: -3%; transition: --ji-level 820ms cubic-bezier(0.3, 0.3, 0.6, 0.9); }
 .ji[data-icon="burst"] [data-p="ray"] { opacity: 0; }
 .ji[data-icon="morph"] [data-p] { transition: transform var(--dur-panel) var(--ease-arrive), opacity var(--dur-press) linear; }
 .ji[data-icon="morph"][data-on="true"] [data-p="top"] { transform: translateY(6px) rotate(45deg); }
@@ -46,7 +50,9 @@
 .ji[data-icon="scroll-cue"][data-on="true"] [data-p="dot"] { animation: ji-cue 1.7s var(--ease-travel) infinite; }
 @keyframes ji-cue { 0% { transform: none; opacity: 0; } 20% { opacity: 1; } 65% { transform: translateY(6px); opacity: 1; } 85%, 100% { transform: translateY(7px); opacity: 0; } }
 .ji[data-icon="progress"] [data-p="track"] { opacity: 0.25; }
-.ji[data-icon="progress"] [data-p="ring"] { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ji-value, 0)); transition: stroke-dashoffset var(--dur-state) linear; }
+.ji[data-icon="progress"] [data-p="ring"] { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ji-value, 0)); transition: stroke-dashoffset var(--dur-panel) var(--ease-arrive); }
+.ji[data-icon="progress"] [data-p="ripple"] { opacity: 0; }
+.ji[data-icon="progress"][data-on="true"] [data-p="done"] { transition-delay: 0.23s, 0.23s; }
 .ji[data-icon="progress"] [data-p="arrow"] { transition: transform var(--dur-state) var(--ease-leave), opacity var(--dur-state) linear; }
 .ji[data-icon="progress"][data-on="true"] [data-p="arrow"] { opacity: 0; transform: translateY(4px); }
 

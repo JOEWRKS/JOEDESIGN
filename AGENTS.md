@@ -4,9 +4,10 @@
 
 - 지시: 사용자 "쓸만한 인터렉션, 트렌지션, 이징들을 정리해서 AI가 적재적소에 골라 쓸 수 있는 라이브러리를 구성했으면 해"(2026-12-22). 브랜치 `claude/motion-library`(2.1.4 후보 위), 로컬 커밋.
 - 추가 지시: "세 층 다 만들기"(2026-12-22). 아이콘 23, 컴포넌트 12, 장면 7을 기존 화면 움직임 20에 더하고, 긴 안내문을 짧은 사전으로 바꿈.
-- 변경: `references/motion-library.md`(고르는 사전), `assets/motion/`(코드·시연 페이지 3개), SKILL.md와 visual-production.md의 연결. 시험 `tests/motion-library.tests.mjs` 13건, `motion-parts` 15건, `motion-scenes` 8건.
+- 변경: `references/motion-library.md`(고르는 사전), `assets/motion/`(코드·시연 페이지 3개), SKILL.md와 visual-production.md의 연결. 시험 `tests/motion-library.tests.mjs` 13건, `motion-parts` 16건, `motion-scenes` 8건.
 - 비교: 긴 안내문 6회 비교는 채택 기준 미달(1/3). 새 사전은 비교하지 않음.
-- 남은 것: 사용자의 시연 판정, Safari·Firefox·실제 휴대전화 확인, 게시 결정. 2.1.4에는 넣지 않는다.
+- 사용자 판정(2026-12-22): "나머진 다 좋아". 짚은 세 아이콘(차오르기, 차오르는 고리, 눌렸다 펴지기)을 고침. 고친 세 가지는 재판정 전.
+- 남은 것: 세 아이콘 재판정, Safari·Firefox·실제 휴대전화 확인, 게시 결정. 2.1.4에는 넣지 않는다.
 
 ## T050 2.1.4 후보: 위임 표 대조, 숨긴 내용, 자동 검사 (2026-12-21, 현재, 게시 전)
 

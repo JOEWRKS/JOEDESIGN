@@ -21,7 +21,7 @@ export const DRAWINGS = {
   pulse: '<circle data-p="ring" cx="12" cy="12" r="10.5"/><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3"/>',
   typing: '<path d="M12 3.5a8.5 8.5 0 1 1-4 16l-4.5 1 1-4.3A8.5 8.5 0 0 1 12 3.5z"/><circle data-p="dot" cx="8.2" cy="12" r="1.1"/><circle data-p="dot" cx="12" cy="12" r="1.1"/><circle data-p="dot" cx="15.8" cy="12" r="1.1"/>',
   equalizer: '<path data-p="bar" d="M6 19V6"/><path data-p="bar" d="M12 19V6"/><path data-p="bar" d="M18 19V6"/>',
-  progress: '<circle data-p="track" cx="12" cy="12" r="9.5"/><circle data-p="ring" pathLength="1" cx="12" cy="12" r="9.5" transform="rotate(-90 12 12)"/><path data-p="arrow" d="M12 7.5v8.5M8.5 12.7 12 16.2l3.5-3.5"/><path data-p="done" pathLength="1" d="m7.8 12.3 2.9 2.9 5.6-6"/>',
+  progress: '<circle data-p="ripple" cx="12" cy="12" r="9.5"/><g data-p="body"><circle data-p="track" cx="12" cy="12" r="9.5"/><circle data-p="ring" pathLength="1" cx="12" cy="12" r="9.5" transform="rotate(-90 12 12)"/><path data-p="arrow" d="M12 7.5v8.5M8.5 12.7 12 16.2l3.5-3.5"/><path data-p="done" pathLength="1" d="m7.8 12.3 2.9 2.9 5.6-6"/></g>',
   // sent, received, arrived
   'fly-out': '<path data-p="body" d="M21 3 3 10.3l7 3.2M21 3l-7.5 18-3.5-7.5M21 3 10 13.5"/>',
   bounce: '<path data-p="arrow" d="M12 3.5v11.5M7.5 10.8 12 15.3l4.5-4.5"/><path d="M4 15v4.5h16V15"/>',
@@ -32,7 +32,7 @@ export const DRAWINGS = {
   'scroll-cue': '<rect x="7" y="2.5" width="10" height="19" rx="5"/><path data-p="dot" d="M12 7v3"/>',
   heartbeat: '<path data-p="body" d="M12 21.5a6.7 6.7 0 0 0 6.7-6.7c0-4.3-3.2-6-4.2-9.8-.3-1-.4-1.8-.4-2.5-4 1.5-5.6 5-5.2 8.3-1-.4-1.7-1.3-2-2.3-1 1.5-1.6 3.5-1.6 6.3a6.7 6.7 0 0 0 6.7 6.7z"/>',
   blink: '<g data-p="body"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g>',
-  'squash-stretch': '<g data-p="body"><path d="M4.5 11.5h15v9.5h-15zM12 7.5V21"/><path data-p="lid" d="M3 7.5h18v4H3zM12 7.5C9 7.5 7 6.5 7 4.8S10.5 2.5 12 7.5c1.5-5 5-4.4 5-2.7S15 7.5 12 7.5z"/></g>',
+  'squash-stretch': '<g data-p="body"><path d="M4.5 11.5h15v9.5h-15zM12 11.5V21"/><path data-p="lid" d="M3 7.5h18v4H3zM12 7.5v4M12 7.5C9 7.5 7 6.5 7 4.8S10.5 2.5 12 7.5c1.5-5 5-4.4 5-2.7S15 7.5 12 7.5z"/></g>',
 };
 for (const k of Object.keys(DRAWINGS)) DRAWINGS[k] = wrap(DRAWINGS[k]).replace('class="ji"', `class="ji" data-icon="${k}"`);
 
@@ -45,9 +45,16 @@ export const ICON_KIND = {
 
 const T = (...frames) => frames.map(([offset, transform, more]) => ({ offset, transform, ...more }));
 const soft = 'cubic-bezier(0.22, 1, 0.36, 1)', fall = 'cubic-bezier(0.55, 0, 1, 0.45)', mid = 'cubic-bezier(0.45, 0, 0.55, 1)';
+const CLOSE = 170;
 // part, keyframes, timing. The frame's own easing shapes the way to the next frame.
 const PLAY = {
   pop: () => [['body', [{ transform: 'scale(0.6)' }, { transform: 'none' }], springEasing(SPRINGS.play)]],
+  // the level itself is a transition in icons.css, so a second press turns it round; this is the surface
+  fill: () => [['fill', [0, 9, -8, 5, -2, 0].map((d) => ({ '--ji-slosh': `${d}%`, easing: mid })), 820]],
+  // starts when the ring has just closed
+  progress: () => [
+    ['body', T([0, 'none', { easing: soft }], [0.2, 'scale(0.84)', { easing: soft }], [0.52, 'scale(1.18)', { easing: mid }], [0.78, 'scale(0.97)', { easing: mid }], [1, 'none']), { duration: 460, delay: CLOSE }],
+    ['ripple', [{ transform: 'scale(1)', opacity: 0.55, strokeWidth: 2.4 }, { transform: 'scale(1.65)', opacity: 0, strokeWidth: 0.2 }], { duration: 480, delay: CLOSE + 110, easing: soft }]],
   burst: () => [
     ['body', T([0, 'scale(1)', { easing: soft }], [0.25, 'scale(0.55)', { easing: soft }], [0.6, 'scale(1.18)', { easing: mid }], [1, 'scale(1)']), 560],
     ['ray', [{ strokeDasharray: '0 1', strokeDashoffset: 0, opacity: 1 }, { strokeDasharray: '0.8 1', strokeDashoffset: -0.1, opacity: 1, offset: 0.5 }, { strokeDasharray: '0 1', strokeDashoffset: -1, opacity: 1 }], { duration: 460, delay: 130, easing: soft }]],
@@ -88,10 +95,13 @@ export function setIcon(svg, on) {
   else if (last) last.effect.updateTiming({ iterations: Math.max(1, Math.ceil(last.currentTime / turn)) }); // finish the turn, never snap back
 }
 
-// 0 to 1. At 1 the arrow gives way to a tick.
+// 0 to 1, as often as news arrives: the ring runs after the value. At 1 it closes, pops and is ticked.
 export function iconProgress(svg, value) {
   svg.style.setProperty('--ji-value', Math.min(1, Math.max(0, value)));
-  svg.dataset.on = value >= 1;
+  const done = value >= 1, was = svg.dataset.on === 'true';
+  svg.dataset.on = done;
+  if (done && !was) playIcon(svg);
+  else if (!done) running.get(svg)?.forEach((a) => a.cancel());
 }
 
 // Wire a button that holds one icon. State icons flip aria-pressed (give the button one constant
