@@ -118,6 +118,8 @@ Parts for your own piece: `scrub()`, `onceVisible()`, `spring()`, `springEasing(
 - Browsers: `morph()` needs View Transitions (Chrome 111, Safari 18, Firefox 144; classes 125, 18.2, 144), else a plain
   cut. `menu()` and `tooltips()` need popover (Chrome 114, Safari 17, Firefox 125). The tab mark jumps where
   `@property` is missing.
+- A picture drawn live (canvas, WebGL) stays as clean while it moves as at rest: carry the last frame over, do not only
+  shrink it. `filmstrip.mjs` may not read the canvas; save frames from the canvas itself, at the lowest quality step too.
 - Look at the middle, held half way or with `scripts/filmstrip.mjs`: stretched text, gaps and jumps show only there.
 
 ## Sources
