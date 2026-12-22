@@ -342,6 +342,6 @@ async function main(argv) {
   return verdict && !verdict.within ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith('/' + process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 }

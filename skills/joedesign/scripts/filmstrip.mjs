@@ -252,7 +252,7 @@ async function main(argv) {
   return s.verdict === 'uneven' ? 1 : s.verdict === 'not observed' ? 3 : 0;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith('/' + process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`filmstrip: ${error.message}\n`);
     process.exitCode = 2;

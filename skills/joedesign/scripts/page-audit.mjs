@@ -299,7 +299,7 @@ export function movedElements(before, after) {
   return items;
 }
 
-// elements that were on screen and no longer are (2.1.4): the outermost ones, after setting aside one appeared element
+// elements that were on screen and no longer are (2.2.0): the outermost ones, after setting aside one appeared element
 // per gone element: the same name under any tag (an h2 made an h3, a link made a button), else the same tag (a reworded
 // heading reads as gone + appeared); nothing was lost in either
 export function lostElements(before, after) {
@@ -364,7 +364,7 @@ export function compareLines(cmp, n, beforePath, afterPath) {
 
 // `moved | N element(s)`: each element by its quoted name (the report names it in its text), what happened to it and
 // at which sizes; N counts distinct names. When something shown before is no longer shown, the result cell adds
-// `, K no longer shown` and those elements come first in the list (2.1.4)
+// `, K no longer shown` and those elements come first in the list (2.2.0)
 export function movedLine(cmp, span, beforePath, afterPath) {
   const tail = `(before ${beforePath}, after ${afterPath})`;
   const missing = [...cmp.missing, ...(cmp.movedMissing || [])];
@@ -523,7 +523,7 @@ async function main(argv) {
   return result.findings ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith('/' + process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`page-audit: ${error.message}\n`);
     process.exitCode = 2;

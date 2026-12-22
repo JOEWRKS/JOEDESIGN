@@ -544,7 +544,7 @@ const FOR_DESIGN = /DESIGN|\uB514\uC790\uC778|\uC2DC\uAC01\s*\uADDC\uCE59/i;
 const BOUND_MARK = /^(?:\uC9C0\uD0AC\s*\uAC83|keeps?\s*:|\uBD88\uBCC0|must stay|invariant)/i;
 // the behaviour quantities of JOEFLOW's freeze_checks.py QUANTITY
 const QUANTITY = /\uAE38\uC774|\uC2DC\uAC04|\uC18D\uB3C4|\uD69F\uC218|\uAC04\uACA9|\uAD6C\uAC04|\uC9C0\uC5F0|\uC8FC\uAE30|\uAC1C\uC218|\uC7A5\s*\uC218|\b(?:length|duration|speed|delay|interval|count|number of|timing|frequency|how long)\b/i;
-// what the product definition hands to design with a bound (2.1.4): the rows of the generated JOEFLOW:DELEGATIONS table
+// what the product definition hands to design with a bound (2.2.0): the rows of the generated JOEFLOW:DELEGATIONS table
 // (record | delegated sentence | must stay true) in product-definition/<slug>/MASTER_PLANNING_SPEC.md whose bound is
 // stated. No JOEFLOW project, no spec or no table: nothing to compare.
 export function delegatedBounds(dir) {
@@ -812,7 +812,7 @@ export function analyze(text, options = {}) {
         'local repair; write `work kind: material`, which needs a fresh-context critique line');
     }
   }
-  // a local repair does not take away what was on screen (2.1.4): the elements the `moved` line reads as no longer
+  // a local repair does not take away what was on screen (2.2.0): the elements the `moved` line reads as no longer
   // shown need the user's words or an approved decision in their before/after pair, else the work is material
   if (building && kind === 'local') {
     for (const r of rows.filter((x) => /^moved\b/i.test(x.name))) {
@@ -861,7 +861,7 @@ export function analyze(text, options = {}) {
     let want;
     try { want = audits.compareLines(audits.compareAudits(pair[0], pair[1]), pair[1].sizes.length, cite[1], cite[2]); } catch { continue; }
     const mine = want.map((l) => l.split('|').map((c) => c.trim())).find((c) => c[0] === r.name.toLowerCase().split(/\s/)[0]);
-    // a `moved` line printed before 2.1.4 has no `no longer shown` part; R17 reads the loss from the audits instead
+    // a `moved` line printed before 2.2.0 has no `no longer shown` part; R17 reads the loss from the audits instead
     if (mine && flat(mine[1]) !== flat(r.cells[1]) && flat(mine[1].replace(LOST_PART, '')) !== flat(r.cells[1])) {
       add(r.no, 'R18', r.name, `this line says \`${r.cells[1]}\` but the audits it cites give \`${mine[1]}\`: copy the line page-audit printed`);
     }
@@ -1086,6 +1086,6 @@ function main(argv) {
   return 1;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith('/' + process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   process.exitCode = main(process.argv.slice(2));
 }

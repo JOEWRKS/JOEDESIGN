@@ -1,5 +1,5 @@
 // node --test tests/report-check-214.tests.mjs
-// 2.1.4: (1) a value the product definition hands to design keeps its stated bound (the JOEFLOW:DELEGATIONS table of
+// 2.2.0: (1) a value the product definition hands to design keeps its stated bound (the JOEFLOW:DELEGATIONS table of
 // MASTER_PLANNING_SPEC.md is compared with the DESIGN.md rule rows), (2) content that is no longer shown is not a
 // local repair. Each case runs the v2.1.3 checker on the same input as the control. Inputs are synthetic.
 import test from 'node:test';
