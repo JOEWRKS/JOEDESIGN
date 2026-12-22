@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직접 움직여 보는 장면 일곱</title>
+<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="scenes.css">
+<style>
+  :root { --ground: #dfe5e1; --paper: #f5f8f6; --ink: #10201b; --clay: #ec5630; --blue: #2038c8; --sun: #f3bf2f; --leaf: #1d6b4b; --quiet: #4d5f58; --edge: clamp(20px, 4vw, 64px); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 500 17px/1.6 Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all; }
+  h1, h2, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .nav { display: flex; gap: 28px; align-items: baseline; padding: 20px var(--edge); background: var(--ink); color: var(--paper); }
+  .nav b { font-size: 20px; margin-right: auto; } .nav a { color: inherit; text-decoration: none; } .nav [aria-current] { border-bottom: 2px solid var(--sun); }
+  .part { padding: 104px var(--edge); }
+  .say { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; align-items: end; margin-bottom: 40px; }
+  .say h2 { grid-column: 1 / 8; font-size: clamp(30px, 4vw, 58px); line-height: 1.1; letter-spacing: -0.035em; font-weight: 800; } .say p { grid-column: 8 / 13; }
+  code { font: 600 14px/1 Consolas, monospace; background: var(--ink); color: var(--paper); padding: 4px 8px; white-space: nowrap; }
+  .btn { min-height: 48px; padding: 0 20px; background: var(--ink); color: var(--paper); font-weight: 700; }
+  input[type="range"].rail { appearance: none; width: 100%; height: 48px; margin: 0; background: linear-gradient(var(--ink) 0 0) center / 100% 3px no-repeat; cursor: grab; } .rail:active { cursor: grabbing; }
+  .rail::-webkit-slider-thumb { appearance: none; width: 32px; height: 48px; background: var(--clay); border: 0; } .rail::-moz-range-thumb { width: 32px; height: 48px; background: var(--clay); border: 0; border-radius: 0; }
+
+  .sign { background: var(--sun); padding: 7vh 0; cursor: pointer; display: block; width: 100%; text-align: left; font-size: clamp(200px, 40vw, 600px); line-height: 1; }
+  .sign > span { display: inline-flex; gap: 0.1em; padding-left: calc(var(--edge)); }
+  .gl { position: relative; width: 0.86em; height: 0.96em; display: block; } .gl > svg { width: 100%; height: 100%; background: none !important; } .gl > * { position: absolute; background: var(--ink); }
+  .gl .o { width: 0.42em; height: 0.42em; left: 0.22em; background: none; } .gl .o svg { display: block; width: 100%; height: 100%; }
+
+  .place { overflow: hidden; background: #a9cfd6; color: var(--ink); } .place > div, .place > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dusk { background: linear-gradient(#e8744b, #f3bf2f 72%); opacity: var(--k); } .dark { background: linear-gradient(#0a1230, #26346e 80%); opacity: var(--k); }
+  .sunball { transform: translateY(calc(var(--k) * 560px)); } .star { opacity: var(--k); transform-box: fill-box; transform-origin: 50% 50%; transform: scale(calc(3 - 2 * var(--k))); } .fire { opacity: var(--k); } .smoke { opacity: calc(var(--k) * 0.75); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--k)); } .landdark { opacity: calc(var(--k) * 0.72); }
+  .place ol { position: absolute; left: var(--edge); top: 10vh; } .place li { grid-area: 1 / 1; opacity: 0; transition: opacity var(--dur-state) linear; font-size: clamp(38px, 6.6vw, 104px); line-height: 1.06; letter-spacing: -0.045em; font-weight: 800; max-width: 9em; } .place ol { display: grid; }
+  .place[data-part="0"] li:nth-child(1), .place[data-part="1"] li:nth-child(2), .place[data-part="2"] li:nth-child(3) { opacity: 1; } .place[data-part="2"] ol { color: var(--paper); }
+
+  .jm-look { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; align-items: center; } .jm-lens { grid-column: 1 / 8; background: var(--ink); width: min(100%, 78vh); border: 14px solid var(--ink); }
+  .picks { grid-column: 8 / 13; display: grid; } .picks button { display: grid; grid-template-columns: 72px 1fr; gap: 24px; align-items: center; width: 100%; padding: 16px 0; border-top: 2px solid var(--ink); text-align: left; font-size: 24px; font-weight: 700; } .picks svg { width: 72px; height: 72px; border-radius: 50%; } .picks small { display: block; font-size: 16px; font-weight: 500; color: var(--quiet); } .picks [aria-pressed="true"] { color: var(--blue); }
+
+  .jm-demo { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; } .jm-demo-view { grid-column: 1 / 9; background: var(--leaf); } .side { grid-column: 9 / 13; display: flex; flex-direction: column; gap: 20px; } .side p { font-size: clamp(24px, 2.4vw, 34px); line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; min-height: 5.2em; } .side .btn { align-self: flex-start; } .side input { margin-top: auto; }
+  .piece { transform: translate(calc((1 - var(--k)) * var(--dx)), calc((1 - var(--k)) * var(--dy))) rotate(calc((1 - var(--k)) * var(--r))); transform-box: fill-box; transform-origin: 50% 50%; } .gold { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--k)); } .brush { opacity: calc(min(var(--k) * 12, (1 - var(--k)) * 12)); offset-distance: calc(var(--k) * 100%); } .glow { opacity: var(--k); }
+
+  .jm-wipe { height: min(72vh, 720px); } .jm-wipe svg { object-fit: cover; }
+  .ride { display: block; width: 100%; background: var(--paper); } .ride text { font: 700 22px Pretendard, "Malgun Gothic", sans-serif; fill: var(--ink); } [data-mark] circle { fill: var(--paper); stroke: var(--ink); stroke-width: 4; transition: fill var(--dur-state) linear; } [data-mark].is-passed circle { fill: var(--clay); }
+
+  .radio { background: var(--ink); color: var(--paper); overflow-x: clip; } .radio .say { margin-bottom: 24px; } .radio h3 { margin: 0 0 32px; font-size: clamp(64px, 15.5vw, 236px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 900; white-space: nowrap; } .radio code { background: var(--paper); color: var(--ink); } .radio input.rail[type="range"] { background-image: linear-gradient(var(--paper) 0 0); } .radio :focus-visible { outline-color: var(--sun); }
+  .ticks { display: flex; justify-content: space-between; padding: 0 16px; } .ticks span { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+  @media (max-width: 760px) { .say, .jm-look, .jm-demo { display: block; } .say p { margin-top: 14px; } .part { padding-block: 72px; } .jm-lens { width: 100%; border-width: 8px; margin-bottom: 32px; } .side { margin-top: 20px; } .nav { gap: 18px; } .nav b { display: none; } .ticks { font-size: 15px; } .ride { height: 340px; } .jm-wipe { height: 60vh; } }
+  @media (prefers-reduced-motion: reduce) { .place ol { position: relative; display: block; } .place li, .place[data-part] li { opacity: 1; } }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="시연"><b>가마실</b><a href="gallery-parts.html">작은 반응</a><a href="gallery.html">화면</a><a href="gallery-scenes.html" aria-current="page">장면</a></nav>
+<main>
+<button class="sign jm-sign" id="sign" aria-label="옹기 굴리기"><span aria-hidden="true">
+<i class="gl"><b class="o" data-wheel style="top:0"></b><b style="left:.39em;top:.36em;width:.09em;height:.12em"></b><b style="left:0;top:.45em;width:.86em;height:.09em"></b><b class="o" data-wheel style="top:.54em"></b></i>
+<i class="gl"><svg viewBox="0 0 86 96"><path d="M6 10.5H50.5C50 46 34 70 8 84M74.5 0V96" fill="none" stroke="#10201b" stroke-width="9"/></svg></i></span></button>
+<section class="part"><div class="say"><h2>글자 속 동그라미가 바퀴가 된다</h2><p>위 간판을 눌러 밀어 보세요. 굴러간 거리만큼만 바퀴가 돕니다. 이름에 둥근 부분이 있을 때. <code>wheelSign</code></p></div></section>
+
+<section class="jm-pin" id="time" style="--jm-pin-length: 360vh"><div class="jm-stage"><div class="jm-scene place" data-part="0">
+<div class="dusk" data-at="0.12 0.42"></div><div class="dark" data-at="0.46 0.72"></div>
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sunball" data-at="0 0.52"><circle cx="1130" cy="230" r="88" fill="#fff3c4"/></g><g id="stars" fill="#fff"></g>
+<g fill="none" stroke="#f5f8f6" stroke-width="26" stroke-linecap="round"><path class="smoke" data-at="0.4 0.9" pathLength="1" d="M1208 366c-34-50 38-80 6-136s26-80 8-150"/></g>
+<path d="M0 720C260 700 420 640 700 600s460-150 740-170v470H0z" fill="#1d6b4b"/><path d="M0 800c400-20 900-60 1440-30v130H0z" fill="#10201b"/>
+<g class="landdark" data-at="0.46 0.72"><path d="M0 720C260 700 420 640 700 600s460-150 740-170v470H0z" fill="#0a1230"/></g>
+<g id="kiln"></g></svg>
+<ol><li>아침, 그릇을 쟁인다</li><li>해 질 녘, 불을 넣는다</li><li>밤새 다섯 칸이 달아오른다</li></ol></div></div></section>
+<section class="part"><div class="say"><h2>스크롤이 시계가 된다</h2><p>한 장소에서 시간이 흐르는 이야기를 할 때. 멈추면 시간도 멈추고, 올리면 되돌아갑니다. <code>timeScene</code></p></div></section>
+
+<section class="part"><div class="say"><h2>고른 것이 돋보기 속으로 날아든다</h2><p>작은 것 몇 개를 자세히 견줘 볼 때. 앞서 보던 것은 옆으로 비켜 납니다. <code>lensSwap</code></p></div><div class="jm-look" id="look"><div class="jm-lens"></div><div class="picks"></div></div></section>
+
+<section class="part"><div class="say"><h2>손잡이가 곧 작업이다</h2><p>순서가 있는 일을 설명할 때. 끌면 진행하고 되돌리며, 화면은 일이 벌어지는 곳으로 다가갑니다. <code>scrubDemo</code></p></div>
+<div class="jm-demo" id="demo"><div class="jm-demo-view"><svg viewBox="0 0 900 600" role="img" aria-label="세 조각으로 깨진 사발을 금으로 잇는 그림"><rect width="900" height="600" fill="#1d6b4b"/><ellipse cx="450" cy="500" rx="250" ry="26" fill="#10201b" opacity=".35"/>
+<g data-at="0 0.3" class="piece" style="--dx:-120px;--dy:-30px;--r:-24deg"><path d="M190 190h210l-34 90 50 70-40 74 24 66h-20C270 470 190 350 190 190z" fill="#f5f8f6"/></g>
+<g data-at="0.04 0.34" class="piece" style="--dx:130px;--dy:-60px;--r:28deg"><path d="M400 190h310c0 46-8 88-22 124l-132-20-140 56-50-70z" fill="#f5f8f6"/></g>
+<g data-at="0.08 0.38" class="piece" style="--dx:70px;--dy:60px;--r:16deg"><path d="M688 314c-32 92-98 156-188 176H400l-24-66 40-74 140-56z" fill="#f5f8f6"/></g>
+<g fill="none" stroke="#f3bf2f" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path class="gold" data-at="0.42 0.64" pathLength="1" d="m400 190-34 90 50 70-40 74 24 66"/><path class="gold" data-at="0.64 0.82" pathLength="1" d="m416 350 140-56 132 20"/></g>
+<g class="brush" data-at="0.42 0.64" style="offset-path:path('m400 190-34 90 50 70-40 74 24 66');offset-rotate:0deg"><path d="m0 0 16-30 60-110 14 8-58 112z" fill="#10201b"/></g><g class="brush" data-at="0.64 0.82" style="offset-path:path('m416 350 140-56 132 20');offset-rotate:0deg"><path d="m0 0 16-30 60-110 14 8-58 112z" fill="#10201b"/></g>
+<path class="glow" data-at="0.86 1" d="M230 215c6 70 28 128 62 172" fill="none" stroke="#c7d3cd" stroke-width="14" stroke-linecap="round"/></svg></div>
+<div class="side"><p id="step" aria-live="polite"></p><button class="btn" id="play">처음부터 보기</button><input type="range" class="rail" aria-label="작업 순서"></div></div></section>
+
+<section class="part"><div class="say"><h2>같은 자리의 전과 후</h2><p>달라진 점이 겹쳐 놓아야 보일 때. 어디를 잡아도 끌립니다. <code>compareWipe</code></p></div><div class="jm-wipe" id="wipe"><svg id="raw" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1400 720" role="img" aria-label="굽기 전"></svg><svg id="done" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1400 720" role="img" aria-label="구운 뒤"></svg><input type="range" aria-label="구운 뒤 모습이 보이는 자리"></div></section>
+
+<section class="part"><div class="say"><h2>스크롤한 만큼 길을 간다</h2><p>여정이나 거리를 말할 때. 비탈에서는 기울고, 바퀴는 간 거리만큼 돕니다. <code>ridePath</code></p></div>
+<svg class="ride" id="ride" viewBox="0 0 1400 520" preserveAspectRatio="xMidYMid slice" role="img" aria-label="수레가 가마에서 장터를 지나 집까지 가는 길"><path d="M0 400C180 400 220 260 420 260s260 170 460 170 220-250 380-250c50 0 90 14 140 34v320H0z" fill="#1d6b4b"/><path data-road d="M0 400C180 400 220 260 420 260s260 170 460 170 220-250 380-250c50 0 90 14 140 34" fill="none" stroke="#10201b" stroke-width="6"/>
+<g data-mark="0.27"><circle cx="420" cy="260" r="12"/><text x="420" y="312" text-anchor="middle" style="fill:#f5f8f6">가마</text></g><g data-mark="0.6"><circle cx="880" cy="430" r="12"/><text x="880" y="482" text-anchor="middle" style="fill:#f5f8f6">장터</text></g><g data-mark="0.92"><circle cx="1262" cy="180" r="12"/><text x="1262" y="232" text-anchor="middle" style="fill:#f5f8f6">우리 집</text></g>
+<g data-rider><path d="M-74-42H66l34-26" fill="none" stroke="#10201b" stroke-width="9" stroke-linecap="round"/><path d="M-62-50c-14-34 0-62 14-70h24c14 8 28 36 14 70zM6-50c-10-26 0-48 10-54h20c10 6 20 28 10 54z" fill="#ec5630"/><g fill="none" stroke="#10201b" stroke-width="7"><g data-roll="26"><circle cx="-40" cy="-29" r="26"/><path d="M-66-29h52M-40-55v52"/></g><g data-roll="26"><circle cx="34" cy="-29" r="26"/><path d="M8-29h52M34-55v52"/></g></g></g></svg></section>
+
+<section class="part radio"><div class="say"><h2>맞추면 또렷해진다</h2><p>날짜나 회차를 하나씩 고를 때. 사이에서는 글자가 흩어지고 자리에 오면 맞습니다. <code>tuner</code></p></div><h3 id="word">첫눈 가마</h3><input type="range" class="rail" id="dial" aria-label="가마 고르기"><div class="ticks" aria-hidden="true"></div></section>
+</main>
+<script type="module">
+import * as S from './scenes.js';
+const $ = (s) => document.querySelector(s);
+document.querySelectorAll('.o').forEach((o) => { o.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="none" stroke="#10201b" stroke-width="22"/><path d="M50 5v13" stroke="#ec5630" stroke-width="11"/></svg>'; });
+const sign = S.wheelSign($('#sign > span')); let way = 1; $('#sign').onclick = () => { sign.push(way); way = -way; };
+
+const dice = (n) => { const v = Math.sin(n * 91.7) * 9301.13; return v - Math.floor(v); };
+$('#stars').innerHTML = Array.from({ length: 70 }, (_, i) => { const a = 0.6 + dice(i) * 0.32; if (dice(i + 100) < 0.45 && dice(i + 200) < 0.8) return ''; return `<circle class="star" data-at="${a.toFixed(3)} ${(a + 0.03).toFixed(3)}" cx="${(dice(i + 100) * 1440).toFixed()}" cy="${(dice(i + 200) * 430).toFixed()}" r="${(1.4 + dice(i + 300) * 2.6).toFixed(1)}"/>`; }).join('');
+$('#kiln').innerHTML = '<path d="M1186 520V372h44v148z" fill="#8f3720"/>' + [0, 1, 2, 3, 4].map((i) => { const x = 560 + i * 128, y = 694 - i * 48, a = 0.42 + i * 0.1; return `<path d="M${x} ${y + 14}v-60a66 66 0 0 1 132 0v60z" fill="#b8472a"/><path d="M${x + 44} ${y}v-34a22 22 0 0 1 44 0v34z" fill="#10201b"/><path class="fire" data-at="${a} ${a + 0.12}" d="M${x + 44} ${y}v-34a22 22 0 0 1 44 0v34z" fill="#ffb01f"/><circle class="fire" data-at="${a} ${a + 0.12}" cx="${x + 66}" cy="${y - 88}" r="7" fill="#ffd977"/>`; }).join('');
+S.timeScene($('#time'), { onTime: (p) => { $('.place').dataset.part = p < 0.24 ? 0 : p < 0.58 ? 1 : 2; } });
+
+// four glazes under the glass
+const G = [['재 유약', '흘러내리다 굳은 자국', '#1d6b4b', (i) => `<path d="M${i * 9 - 4} 0v${44 + dice(i + 5) * 46}" stroke="${i % 3 ? '#8fc3a4' : '#dfe9c8'}" stroke-width="${2 + dice(i + 3) * 5}"/>`, 13], ['눈꽃 결정', '식는 동안 자란 꽃', '#2038c8', (i) => { const x = dice(i) * 100, y = dice(i + 40) * 100, r = 5 + dice(i + 70) * 12; return Array.from({ length: 9 }, (_, k) => `<path d="M${x} ${y}l${(Math.cos(k * 0.698) * r).toFixed(1)} ${(Math.sin(k * 0.698) * r).toFixed(1)}" stroke="#dbe4ff" stroke-width="1.1"/>`).join(''); }, 14], ['거북 등', '줄어들며 갈라진 금', '#e4dcc4', (i) => { const at = (c, r) => `${(c * 17 - 8 + dice(c * 7 + r * 31) * 13).toFixed(1)} ${(r * 17 - 8 + dice(c * 13 + r * 17 + 5) * 13).toFixed(1)}`, c = i % 8, r = Math.floor(i / 8); return `<path d="M${at(c, r + 1)}L${at(c, r)}L${at(c + 1, r)}" stroke="#5b3a24" stroke-width="${(0.35 + dice(i) * 0.6).toFixed(2)}"/>`; }, 64], ['철 반점', '흙에서 배어난 쇠', '#c98a4b', (i) => `<circle cx="${dice(i) * 100}" cy="${dice(i + 60) * 100}" r="${0.6 + dice(i + 90) * 3.6}" fill="#3a1a0e" stroke="none"/>`, 60]];
+const glaze = ([, , bg, draw, n]) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${bg}"/><g fill="none" stroke-linecap="round">${Array.from({ length: n }, (_, i) => draw(i)).join('')}</g></svg>`;
+$('.jm-lens').innerHTML = G.map((g) => `<div>${glaze(g)}</div>`).join(''); $('.picks').innerHTML = G.map((g, i) => `<button data-see="${i}">${glaze(g)}<span>${g[0]}<small>${g[1]}</small></span></button>`).join('');
+S.lensSwap($('#look'));
+
+const demo = S.scrubDemo($('#demo'), [{ at: 0, x: 0.5, y: 0.5, zoom: 1, say: '세 조각을 제자리에 맞춥니다.' }, { at: 0.36, x: 0.44, y: 0.45, zoom: 1.5, say: '위에서 아래로, 옻을 바르고 금을 입힙니다.' }, { at: 0.62, x: 0.62, y: 0.52, zoom: 1.7, say: '옆으로 갈라진 금도 마저 잇습니다.' }, { at: 0.84, x: 0.5, y: 0.5, zoom: 1, say: '보름을 말리면 다시 국을 담을 수 있습니다.' }], { onStep: (i, v) => { $('#step').textContent = v.say; } });
+$('#play').onclick = () => { demo.show(0); demo.play(); };
+
+const jar = (bg, body, extra) => `<rect width="1400" height="720" fill="${bg}"/>${[[330, 1], [700, 1.24], [1090, 0.94]].map(([x, s], k) => `<g transform="translate(${x} 640) scale(${s})"><path id="" d="${['M-60-400h120v30c70 20 110 80 110 170 0 120-70 200-170 200s-170-80-170-200c0-90 40-150 110-170z', 'M-34-440h68v150c0 40 100 70 100 160S70 0 0 0s-134-40-134-130 100-120 100-160z', 'M-190-300h380c0 170-70 270-150 300h-80c-80-30-150-130-150-300z'][k]}" fill="${body[k]}"/>${extra(k)}</g>`).join('')}`.replaceAll(' id=""', '');
+$('#raw').innerHTML = jar('#c7bfb0', ['#8d8375', '#857a6b', '#958a7a'], () => ''); $('#done').innerHTML = jar('#f3bf2f', ['#2038c8', '#ec5630', '#1d6b4b'], (k) => `<path d="${['M-128-200c4-70 30-110 70-130', 'M-96-120c4-46 36-70 60-92', 'M-150-262c8 80 30 140 64 190'][k]}" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".8"/>`);
+S.compareWipe($('#wipe')); S.ridePath($('#ride'), { base: 74 });
+
+const W = ['첫눈 가마', '대보름 가마', '꽃샘 가마', '장마 가마', '한가위 가마'];
+$('.ticks').innerHTML = ['1월', '2월', '3월', '7월', '9월'].map((m) => `<span>${m}</span>`).join('');
+S.tuner($('#dial'), $('#word'), W);
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>

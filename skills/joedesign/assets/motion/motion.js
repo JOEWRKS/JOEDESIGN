@@ -5,10 +5,10 @@
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
-const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+export const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const ms = (name) => { const v = css(name); return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); };
+export const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+export const ms = (name) => { const v = css(name); return parseFloat(v) * (/[^m]s$/.test(v) ? 1000 : 1); };
 const nothing = () => {};
 
 // ---------------------------------------------------------------- springs
@@ -374,12 +374,13 @@ export function magnetic(button, { reach = 10 } = {}) {
 
 // ---------------------------------------------------------------- drag
 
-const resist = (over, size) => (over * size * 0.55) / (size + 0.55 * Math.abs(over)); // follows less the further it goes
+export const resist = (over, size) => (over * size * 0.55) / (size + 0.55 * Math.abs(over)); // follows less the further it goes
 
-function dragging(el, { axis, start = nothing, move, end }) {
+// Moves are heard on the window: a fast flick leaves a thin handle before its first move arrives.
+export function dragging(el, { axis, start = nothing, move, end }) {
   let id = null, from = 0, moved = false, trail = [];
   const at = (e) => (axis === 'x' ? e.clientX : e.clientY);
-  const down = (e) => { if (e.button || id !== null) return; id = e.pointerId; from = at(e); moved = false; trail = [[e.timeStamp, from]]; start(); };
+  const down = (e) => { if (e.button || id !== null) return; id = e.pointerId; from = at(e); moved = false; trail = [[e.timeStamp, from]]; follow(true); start(); };
   const go = (e) => {
     if (e.pointerId !== id) return;
     const d = at(e) - from;
@@ -390,16 +391,18 @@ function dragging(el, { axis, start = nothing, move, end }) {
   };
   const up = (e) => {
     if (e.pointerId !== id) return;
-    id = null; el.classList.remove('is-dragging');
+    id = null; follow(false); el.classList.remove('is-dragging');
     setTimeout(() => { moved = false; }); // the click that follows a drag is swallowed, later ones are not
     const [t0, p0] = trail[0], [, p1] = trail.at(-1), dt = (e.timeStamp - t0) / 1000;
     end(e.type === 'pointercancel' || dt <= 0 ? 0 : (p1 - p0) / dt, moved);
   };
   const click = (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } };
   const native = (e) => e.preventDefault();
-  const events = [['pointerdown', down], ['pointermove', go], ['pointerup', up], ['pointercancel', up], ['dragstart', native]];
+  const held = [['pointermove', go], ['pointerup', up], ['pointercancel', up]];
+  const follow = (yes) => held.forEach(([n, f]) => (yes ? addEventListener(n, f) : removeEventListener(n, f)));
+  const events = [['pointerdown', down], ['dragstart', native]];
   events.forEach(([n, f]) => el.addEventListener(n, f)); el.addEventListener('click', click, true);
-  return () => { events.forEach(([n, f]) => el.removeEventListener(n, f)); el.removeEventListener('click', click, true); };
+  return () => { follow(false); events.forEach(([n, f]) => el.removeEventListener(n, f)); el.removeEventListener('click', click, true); };
 }
 
 // Throwable row: direct tracking, resistance past the ends, release keeps the speed.

@@ -1,0 +1,36 @@
+/* JOEDESIGN motion library: scene layer. Use with motion.css (tokens, .jm-pin). */
+
+/* timeScene(): a part reads its own 0-1 as --k, the whole as --t. Example: opacity: var(--k) */
+
+/* lensSwap() */
+.jm-look { position: relative; }
+.jm-lens { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: clip; }
+.jm-lens > *, .jm-lens-ghost > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jm-lens-ghost { position: absolute; z-index: 5; border-radius: 50%; overflow: clip; pointer-events: none; will-change: transform; }
+
+/* wheelSign(): the box around the line clips it while it is away */
+.jm-sign { overflow-x: clip; }
+.jm-sign > * { white-space: nowrap; }
+.jm-sign [data-wheel] { display: inline-block; }
+
+/* scrubDemo() */
+.jm-demo-view { overflow: clip; }
+.jm-demo-view > * { display: block; width: 100%; transform-origin: 0 0; }
+
+/* compareWipe(): the second child is cut at the edge */
+.jm-wipe { position: relative; overflow: clip; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.jm-wipe > :nth-child(-n + 2) { display: block; width: 100%; height: 100%; }
+.jm-wipe > :nth-child(2) { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--jm-cut, 50%)); }
+.jm-wipe > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.jm-wipe::after { content: ""; position: absolute; inset: 0 auto 0 var(--jm-cut, 50%); width: 4px; margin-left: -2px; background: var(--jm-edge, #fff); pointer-events: none; }
+.jm-wipe:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 4px; }
+
+/* ridePath() */
+[data-rider] [data-roll] { transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* tuner() */
+.jm-tuned { display: grid; }
+.jm-tuned > *, .jm-static > * { grid-area: 1 / 1; }
+.jm-static { display: grid; visibility: hidden; }
+.jm-tuned.is-lost > :first-child { opacity: 0; }
+.jm-tuned.is-lost > .jm-static { visibility: visible; }

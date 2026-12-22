@@ -1,0 +1,58 @@
+/* JOEDESIGN motion library: icon layer. Use with motion.css (tokens) and icons.js. */
+.ji { width: 24px; height: 24px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ji [data-p] { transform-box: fill-box; transform-origin: 50% 50%; }
+.ji [data-p][transform] { transform-box: view-box; transform-origin: 0 0; } /* placed by its own attribute */
+
+/* states */
+.ji[data-icon="pop"] [data-p="body"] { transition: fill var(--dur-state) linear; }
+.ji[data-icon="pop"][data-on="true"] [data-p="body"], .ji[data-icon="burst"] [data-p="body"] { fill: currentColor; }
+.ji[data-icon="fill"] [data-p="fill"] { fill: currentColor; clip-path: inset(100% -2px -2px -2px); transition: clip-path var(--dur-panel) var(--ease-arrive); }
+.ji[data-icon="fill"][data-on="true"] [data-p="fill"] { clip-path: inset(-2px); }
+.ji[data-icon="burst"] [data-p="ray"] { opacity: 0; }
+.ji[data-icon="morph"] [data-p] { transition: transform var(--dur-panel) var(--ease-arrive), opacity var(--dur-press) linear; }
+.ji[data-icon="morph"][data-on="true"] [data-p="top"] { transform: translateY(6px) rotate(45deg); }
+.ji[data-icon="morph"][data-on="true"] [data-p="low"] { transform: translateY(-6px) rotate(-45deg); }
+.ji[data-icon="morph"][data-on="true"] [data-p="mid"] { opacity: 0; transform: scaleX(0.2); }
+.ji :is([data-p="line"], [data-p="done"]) { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-panel) var(--ease-arrive), opacity 0s var(--dur-panel); }
+.ji[data-on="true"] :is([data-p="line"], [data-p="done"]) { stroke-dashoffset: 0; opacity: 1; transition-delay: 0s; }
+.ji[data-icon="toggle"] rect { transition: fill var(--dur-state) linear; }
+.ji[data-icon="toggle"] [data-p="knob"] { fill: currentColor; transition: transform var(--dur-panel) var(--ease-arrive), fill var(--dur-state) linear, stroke var(--dur-state) linear; }
+.ji[data-icon="toggle"][data-on="true"] rect { fill: currentColor; }
+.ji[data-icon="toggle"][data-on="true"] [data-p="knob"] { transform: translateX(9px); fill: var(--ji-ground, #fff); stroke: var(--ji-ground, #fff); }
+.ji[data-icon="flip"] [data-p] { transition: transform var(--dur-state) var(--ease-leave); }
+.ji[data-icon="flip"] [data-p="back"] { transform: scaleX(0); }
+.ji[data-icon="flip"][data-on="true"] [data-p="front"] { transform: scaleX(0); }
+.ji[data-icon="flip"][data-on="true"] [data-p="back"], .ji[data-icon="flip"]:not([data-on="true"]) [data-p="front"] { transform: none; transition: transform var(--dur-state) var(--ease-arrive) var(--dur-state); }
+.ji[data-icon="rotate-swap"] [data-p] { transition: transform var(--dur-panel) var(--ease-arrive), opacity var(--dur-state) linear; }
+.ji[data-icon="rotate-swap"] [data-p="b"], .ji[data-icon="rotate-swap"][data-on="true"] [data-p="a"] { opacity: 0; transform: rotate(-100deg) scale(0.3); }
+.ji[data-icon="rotate-swap"][data-on="true"] [data-p="a"] { transform: rotate(100deg) scale(0.3); }
+.ji[data-icon="rotate-swap"][data-on="true"] [data-p="b"] { opacity: 1; transform: none; }
+.ji[data-icon="slash"] [data-p="wave"] { transition: opacity var(--dur-state) linear; }
+.ji[data-icon="slash"][data-on="true"] [data-p="wave"] { opacity: 0.25; }
+
+/* a period of activity: these are the only loops */
+.ji [data-p="dot"] { fill: currentColor; stroke-width: 0.6; }
+.ji[data-icon="pulse"] [data-p="ring"] { stroke: none; fill: currentColor; opacity: 0; }
+.ji[data-icon="pulse"][data-on="true"] [data-p="ring"] { animation: ji-ring 1.4s var(--ease-arrive) infinite; }
+@keyframes ji-ring { 0% { transform: scale(0.6); opacity: 0.45; } 100% { transform: scale(1.45); opacity: 0; } }
+.ji[data-icon="typing"][data-on="true"] [data-p="dot"] { animation: ji-dot 1.1s ease-in-out infinite; }
+.ji[data-icon="typing"] [data-p="dot"]:nth-of-type(2) { animation-delay: 0.14s; } .ji[data-icon="typing"] [data-p="dot"]:nth-of-type(3) { animation-delay: 0.28s; }
+@keyframes ji-dot { 0%, 55%, 100% { transform: none; } 27% { transform: translateY(-3px); } }
+.ji[data-icon="equalizer"] [data-p="bar"] { stroke-width: 2.6; transform-origin: 50% 100%; transform: scaleY(0.25); }
+.ji[data-icon="equalizer"][data-on="true"] [data-p="bar"] { animation: ji-bar 0.9s ease-in-out infinite alternate; }
+.ji[data-icon="equalizer"] [data-p="bar"]:nth-of-type(2) { animation-duration: 0.64s; } .ji[data-icon="equalizer"] [data-p="bar"]:nth-of-type(3) { animation-duration: 0.77s; }
+@keyframes ji-bar { 0% { transform: scaleY(0.25); } 45% { transform: scaleY(0.8); } 70% { transform: scaleY(0.45); } 100% { transform: scaleY(1); } }
+.ji[data-icon="scroll-cue"] [data-p="dot"] { fill: none; stroke-width: 2; }
+.ji[data-icon="scroll-cue"][data-on="true"] [data-p="dot"] { animation: ji-cue 1.7s var(--ease-travel) infinite; }
+@keyframes ji-cue { 0% { transform: none; opacity: 0; } 20% { opacity: 1; } 65% { transform: translateY(6px); opacity: 1; } 85%, 100% { transform: translateY(7px); opacity: 0; } }
+.ji[data-icon="progress"] [data-p="track"] { opacity: 0.25; }
+.ji[data-icon="progress"] [data-p="ring"] { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ji-value, 0)); transition: stroke-dashoffset var(--dur-state) linear; }
+.ji[data-icon="progress"] [data-p="arrow"] { transition: transform var(--dur-state) var(--ease-leave), opacity var(--dur-state) linear; }
+.ji[data-icon="progress"][data-on="true"] [data-p="arrow"] { opacity: 0; transform: translateY(4px); }
+
+/* events that need a fixed foot */
+.ji[data-icon="shake"] [data-p="body"] { transform-origin: 50% 0; }
+.ji:is([data-icon="squash-stretch"], [data-icon="drop-in"]) [data-p="body"] { transform-origin: 50% 100%; }
+.ji[data-icon="drop-in"] [data-p="shadow"] { fill: currentColor; stroke: none; opacity: 0.25; }
+
+@media (prefers-reduced-motion: reduce) { .ji, .ji * { animation: none !important; transition: none !important; } }

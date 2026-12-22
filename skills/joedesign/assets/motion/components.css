@@ -1,0 +1,75 @@
+/* JOEDESIGN motion library: component layer. Use with motion.css (tokens). Colours come from
+   --jc-ink, --jc-on (chosen), --jc-ground and --jc-bad; set them to the page's own roles. */
+@property --jc-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --jc-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* Press: gives at once, returns a little slower. For anything with a face. */
+.jc-press { transition: transform var(--dur-panel) var(--ease-arrive); }
+.jc-press:active { transform: scale(var(--jc-give, 0.96)); transition-duration: var(--dur-press); }
+
+/* Switch: <input type="checkbox" role="switch" class="jc-switch">. The knob leans before it goes. */
+.jc-switch { appearance: none; flex: none; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: transparent; border: 2px solid var(--jc-ink, currentColor); position: relative; cursor: pointer; transition: background-color var(--dur-state) linear, border-color var(--dur-state) linear; }
+.jc-switch::before { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 10px; background: var(--jc-ink, currentColor); transition: left var(--dur-panel) var(--ease-arrive), width var(--dur-state) var(--ease-arrive), background-color var(--dur-state) linear; }
+.jc-switch:active::before { width: 27px; }
+.jc-switch:checked { background: var(--jc-on, currentColor); border-color: var(--jc-on, currentColor); }
+.jc-switch:checked::before { left: 24px; background: var(--jc-ground, #fff); }
+.jc-switch:checked:active::before { left: 17px; }
+
+/* Checkbox and radio: the box fills, then the tick is written. */
+.jc-check { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--jc-ink, currentColor); border-radius: var(--jc-check-round, 3px); display: grid; place-content: center; cursor: pointer; transition: background-color var(--dur-press) linear, border-color var(--dur-press) linear, transform var(--dur-panel) var(--ease-arrive); }
+.jc-check:active { transform: scale(0.88); }
+.jc-check:checked { background: var(--jc-on, currentColor); border-color: var(--jc-on, currentColor); }
+.jc-check::before { content: ""; width: 14px; height: 14px; background: var(--jc-ground, #fff); clip-path: polygon(8% 52%, 22% 38%, 40% 56%, 40% 56%, 40% 56%, 40% 84%); opacity: 0; }
+.jc-check:checked::before { opacity: 1; clip-path: polygon(8% 52%, 22% 38%, 40% 56%, 80% 12%, 95% 25%, 40% 84%); transition: clip-path var(--dur-state) var(--ease-arrive) 60ms; }
+.jc-check[type="radio"] { border-radius: 50%; }
+.jc-check[type="radio"]:checked { background: transparent; }
+.jc-check[type="radio"]::before { width: 12px; height: 12px; border-radius: 50%; clip-path: none; background: var(--jc-on, currentColor); opacity: 1; transform: scale(0); transition: transform var(--dur-press) var(--ease-leave); }
+.jc-check[type="radio"]:checked::before { transform: none; transition: transform var(--dur-panel) var(--ease-pop); }
+
+/* tabs() */
+.jc-tabs { position: relative; display: flex; }
+.jc-tabs::after { content: ""; position: absolute; inset: auto 0 0 0; height: var(--jc-mark, 3px); background: var(--jc-on, currentColor); clip-path: inset(0 var(--jc-r) 0 var(--jc-l)); }
+.jc-tabs.is-ready::after { transition: --jc-l var(--dur-panel) var(--ease-arrive) 70ms, --jc-r var(--dur-panel) var(--ease-arrive); }
+.jc-tabs.is-ready[data-way="back"]::after { transition: --jc-l var(--dur-panel) var(--ease-arrive), --jc-r var(--dur-panel) var(--ease-arrive) 70ms; }
+
+/* accordion() and field errors: height without measuring */
+.jc-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--dur-state) var(--ease-travel), visibility 0s var(--dur-state); }
+.jc-fold > * { min-height: 0; overflow: clip; opacity: 0; transition: opacity var(--dur-press) linear; }
+.jc-fold.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--dur-panel) var(--ease-arrive), visibility 0s; }
+.jc-fold.is-open > * { opacity: 1; transition: opacity var(--dur-state) linear 60ms; }
+.jc-turn { display: inline-block; transition: transform var(--dur-panel) var(--ease-arrive); }
+[aria-expanded="true"] .jc-turn { transform: rotate(var(--jc-turn, 180deg)); }
+
+/* menu() and tooltips(): grow out of what opened them */
+.jc-menu, .jc-tip { position: fixed; inset: 0 auto auto 0; margin: 0; translate: var(--jc-x, 0) var(--jc-y, 0); opacity: 0; transform: scale(0.92); transition: opacity var(--dur-press) linear, transform var(--dur-press) var(--ease-leave); }
+.jc-menu.is-open, .jc-tip.is-open { opacity: 1; transform: none; transition: opacity var(--dur-press) linear, transform var(--dur-state) var(--ease-arrive); }
+.jc-tip { width: max-content; max-width: min(260px, 90vw); }
+.jc-tip.is-open.is-warm { transition: translate var(--dur-state) var(--ease-arrive); }
+
+/* sheet() */
+.jc-sheet { position: fixed; inset: auto 0 0 0; width: min(560px, 100%); max-width: none; max-height: 88vh; margin: 0 auto; border: 0; box-shadow: 0 40px 0 var(--jc-ground, #fff); background: var(--jc-ground, #fff); }
+.jc-sheet::backdrop { background: rgb(0 0 0 / 0.55); opacity: var(--jc-shown, 1); }
+.jc-grip { display: block; width: 100%; height: 44px; touch-action: none; cursor: grab; }
+.jc-grip::before { content: ""; display: block; width: 44px; height: 4px; margin: auto; border-radius: 2px; background: currentColor; }
+.jc-grip.is-dragging { cursor: grabbing; }
+
+/* toaster() */
+.jc-toasts { position: fixed; inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0; margin-inline: auto; width: min(420px, 100% - 32px); z-index: 60; display: grid; gap: 8px; pointer-events: none; }
+.jc-toast { display: flex; gap: 16px; align-items: center; justify-content: space-between; pointer-events: auto; touch-action: pan-y; user-select: none; }
+
+/* field() */
+.jc-box { position: relative; }
+.jc-box > :is(input, textarea, select) { width: 100%; outline: none; }
+.jc-box::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; background: var(--jc-on, currentColor); transform: scaleX(0); transform-origin: var(--jc-from, 0) 50%; transition: transform var(--dur-panel) var(--ease-arrive); pointer-events: none; }
+.jc-box:focus-within::after { transform: none; }
+.jc-box:has([aria-invalid="true"])::after { background: var(--jc-bad, #b3261e); transform: none; }
+
+/* loadInto(): the placeholder breathes slowly, all pieces together */
+.jc-wait { background: color-mix(in srgb, currentColor 14%, transparent); animation: jc-wait 1.6s ease-in-out infinite alternate; }
+@keyframes jc-wait { to { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jc-press, .jc-press:active, .jc-switch, .jc-switch::before, .jc-check, .jc-check::before, .jc-check:checked::before, .jc-tabs::after, .jc-fold, .jc-fold > *, .jc-turn, .jc-menu, .jc-tip, .jc-box::after { transition: none !important; }
+  .jc-press:active, .jc-check:active, .jc-menu, .jc-tip { transform: none; }
+  .jc-wait { animation: none; }
+}
