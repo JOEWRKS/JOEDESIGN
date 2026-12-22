@@ -27,7 +27,7 @@ A material conflict returns to the coordinator; it does not authorize a workarou
 | Responsibility | Owner and stage input |
 |---|---|
 | Scope, source selection, stage transitions and integration | Coordinator, using the route below |
-| Visual interpretation, composition and source comparison (J) | JOEDESIGN's [visual translation module](references/visual-translation.md); add [visual production](references/visual-production.md) for material composition/assets/motion |
+| Visual interpretation, composition and source comparison (J) | JOEDESIGN's [visual translation module](references/visual-translation.md); add [visual production](references/visual-production.md) for material composition/assets/motion, and the [motion library](references/motion-library.md) when transitions, interactions or easing are chosen or built |
 | Implementation and actual observation | Assigned implementer, using originals, the scoped decision and visual modules; responsible for rendered/state behavior |
 | Craft (I) | Actual Impeccable skill |
 | Content, input and recovery (U) | Actual UI UX Pro Max skill |

@@ -1,0 +1,124 @@
+/* JOEDESIGN motion library: tokens and the styles motion.js relies on.
+   Copy the tokens plus the blocks you use. Choosing: references/motion-library.md */
+
+:root {
+  /* Arrive: starts fast, settles. Default for anything the user caused. */
+  --ease-arrive: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-arrive-sharp: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Travel: one visible object goes from A to B on screen. */
+  --ease-travel: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-travel-dramatic: cubic-bezier(0.83, 0, 0.17, 1);
+  /* Leave: accelerates away; always shorter than the matching arrival. */
+  --ease-leave: cubic-bezier(0.55, 0, 1, 0.45);
+  /* Overshoot: small, light objects only. Never text blocks or whole screens. */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --dur-press: 100ms;
+  --dur-state: 180ms;
+  --dur-panel: 320ms;
+  --dur-scene: 560ms;
+  --dur-show: 900ms;
+}
+
+/* morph(): shared element, card to dialog, page to page */
+::view-transition-group(.jm) {
+  animation-duration: var(--dur-scene);
+  animation-timing-function: var(--ease-travel);
+}
+::view-transition-old(.jm),
+::view-transition-new(.jm) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+/* open/close: words stay at their own size; the swap is short and at the small end */
+::view-transition-old(.jm-open), ::view-transition-new(.jm-open),
+::view-transition-old(.jm-close), ::view-transition-new(.jm-close) {
+  object-fit: none; object-position: 0 0;
+  animation-duration: 120ms; animation-timing-function: linear;
+}
+::view-transition-old(.jm-close), ::view-transition-new(.jm-close) { animation-delay: calc(var(--dur-scene) - 160ms); animation-fill-mode: both; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--dur-state); }
+
+/* lineMask() */
+.jm-line { display: block; overflow: clip; white-space: nowrap; padding-block: 0.12em; margin-block: -0.12em; }
+.jm-line > span { display: inline-block; }
+
+/* offsetMask(): the frame opens first, the picture follows, a band shows between */
+.jm-offset { position: relative; }
+.jm-offset > .jm-frame { display: block; background: var(--jm-band, currentColor); }
+.jm-offset > .jm-frame > * { display: block; }
+
+/* readingHighlight(): --jm-dim must itself pass text contrast */
+.jm-word { color: var(--jm-dim); transition: color var(--dur-state) linear; }
+.jm-word.is-read { color: inherit; }
+
+/* frameParallax() */
+.jm-parallax { overflow: clip; }
+.jm-parallax > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* deck(): sections pile up while the ones below step back */
+.jm-deck > * { position: sticky; top: var(--jm-deck-top, 8vh); transform-origin: 50% 0; }
+
+/* seam() and pivotZoom(): a tall wrapper with one pinned stage */
+.jm-pin { height: var(--jm-pin-length, 220vh); }
+.jm-pin > .jm-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
+.jm-stage > .jm-scene { position: absolute; inset: 0; }
+
+/* underlay(): the lower content is already there; the front sheet moves away */
+.jm-underlay { position: relative; overflow: clip; }
+.jm-underlay > .jm-under { position: absolute; inset: auto 0 0 0; }
+.jm-underlay > .jm-front { position: relative; z-index: 1; }
+.jm-underlay .jm-handle { touch-action: none; }
+
+/* contextCursor() */
+.jm-cursor {
+  position: fixed; inset: 0 auto auto 0; z-index: 50; pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-state) linear;
+}
+.jm-cursor.is-on { opacity: 1; }
+
+/* inlinePreview() */
+.jm-preview {
+  position: fixed; inset: 0 auto auto 0; margin: 0; z-index: 40; pointer-events: none;
+  visibility: hidden; clip-path: inset(50% 50% 50% 50%);
+  transition: clip-path var(--dur-panel) var(--ease-arrive), visibility 0s var(--dur-panel);
+}
+.jm-preview.is-on { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
+
+/* focusRows(): one row takes space from its neighbours */
+.jm-rows { display: flex; flex-direction: column; }
+.jm-rows > * { flex: 1 1 0; min-height: 0; overflow: clip; transition: flex-grow var(--dur-scene) var(--ease-arrive); }
+.jm-rows > .is-open { flex-grow: var(--jm-row-open, 4); }
+
+/* linkedGroups() */
+.jm-linked [data-group] { transition: opacity var(--dur-state) linear; }
+.jm-linked.is-active [data-group]:not(.is-on) { opacity: var(--jm-linked-off, 0.28); }
+
+/* magnetic(): the hit area stays, only the inner face moves */
+.jm-magnet > * { display: inline-block; }
+
+/* dragRow() */
+.jm-drag { overflow: clip; touch-action: pan-y; cursor: grab; }
+.jm-drag.is-dragging { cursor: grabbing; user-select: none; }
+.jm-drag > .jm-track { display: flex; width: max-content; }
+
+/* stateButton() */
+.jm-state { overflow: clip; white-space: nowrap; }
+
+/* rollText() */
+.jm-roll { display: inline-grid; overflow: clip; vertical-align: bottom; }
+.jm-roll > * { grid-area: 1 / 1; }
+
+/* scrollNav() */
+.jm-nav { transition: transform var(--dur-panel) var(--ease-arrive), padding var(--dur-panel) var(--ease-arrive); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .jm-word, .jm-preview, .jm-rows > *, .jm-nav, .jm-linked [data-group], .jm-cursor { transition: none; }
+  .jm-pin { height: auto; }
+  .jm-pin > .jm-stage { position: static; height: auto; overflow: visible; }
+  .jm-stage > .jm-scene { position: static; min-height: 100vh; min-height: 100svh; }
+  .jm-deck > * { position: static; }
+}

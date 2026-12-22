@@ -36,6 +36,8 @@ For an image/motion-led experience, pair actual source frames with the proposed 
 - Motion: the trigger, reading holds and transition beats; which object persists;
   position/scale/crop/opacity through those beats; how copy enters/exits; interruption,
   reversal and reduced-motion alternatives. Inspect the sequence, not just endpoints.
+  Choose the piece and its easing by the moment it serves from the
+  [motion library](motion-library.md), which also has working code.
 
 Use normalized bounds or sketches where useful. Label measurements, estimates and
 proposals honestly. Do not invent source easing/duration from a still. A video segment

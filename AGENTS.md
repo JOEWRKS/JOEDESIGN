@@ -1,5 +1,11 @@
 # JOEDESIGN repository
 
+## T051 움직임 라이브러리 후보 (2026-12-22, 현재, 게시 전)
+
+- 지시: 사용자 "쓸만한 인터렉션, 트렌지션, 이징들을 정리해서 AI가 적재적소에 골라 쓸 수 있는 라이브러리를 구성했으면 해"(2026-12-22). 브랜치 `claude/motion-library`(2.1.4 후보 위), 로컬 커밋.
+- 변경: `references/motion-library.md`(고르는 기준), `assets/motion/`(코드·시연), SKILL.md와 visual-production.md의 연결. 시험 `tests/motion-library.tests.mjs` 13건.
+- 남은 것: 사용자의 시연 판정, 문서가 있을 때와 없을 때의 비교 시험, 게시 결정. 2.1.4에는 넣지 않는다.
+
 ## T050 2.1.4 후보: 위임 표 대조, 숨긴 내용, 자동 검사 (2026-12-21, 현재, 게시 전)
 
 - 지시: 사용자 "4건 보강하기"(2026-12-21). 브랜치 `claude/reinforce-214`, 로컬 커밋.

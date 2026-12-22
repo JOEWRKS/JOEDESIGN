@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>움직임 라이브러리 시연</title>
+<link rel="stylesheet" href="motion.css">
+<style>
+  :root { --ground: #dfe5e1; --ink: #10201b; --clay: #ec5630; --blue: #2038c8; --sun: #f3bf2f; --leaf: #1d6b4b; --paper: #f5f8f6; --quiet: #4d5f58; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 500 17px/1.6 Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all; }
+  h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; } ul, ol { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  img { display: block; width: 100%; }
+  .nav { position: sticky; top: 0; z-index: 30; display: flex; gap: 28px; align-items: baseline; padding: 20px clamp(20px, 4vw, 64px); background: var(--ink); color: var(--paper); }
+  .nav b { font-size: 20px; margin-right: auto; } .nav a { color: inherit; text-decoration: none; }
+  .nav.is-compact { transform: translateY(-100%); }
+  .top { padding: 13vh clamp(20px, 4vw, 64px) 12vh; }
+  .top h1 { font-size: clamp(44px, 8.4vw, 136px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 800; max-width: 11em; }
+  .top p { margin-top: 32px; max-width: 34em; font-size: 20px; }
+  .part { padding: 11vh clamp(20px, 4vw, 64px); }
+  .say { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px 40px; align-items: end; margin-bottom: 40px; }
+  .say h2 { font-size: clamp(28px, 3.6vw, 52px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800; }
+  .say p { max-width: 38em; } .say code { font: 600 14px/1 Consolas, monospace; background: var(--ink); color: var(--paper); padding: 4px 8px; }
+  .push { background: var(--ink); color: var(--paper); padding: 13px 22px; font-weight: 700; }
+  .push[data-on="true"] { background: var(--clay); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid.is-list { grid-template-columns: repeat(2, 1fr); } .grid .pot { display: block; width: 100%; }
+  .grid.is-list li { display: grid; grid-template-columns: 1fr; }
+  .detail { display: none; grid-template-columns: 5fr 4fr; gap: 40px; align-items: end; } .detail h3 { font-size: 56px; line-height: 1.05; letter-spacing: -0.03em; }
+  .is-detail .detail { display: grid; } .is-detail .grid { display: none; }
+  dialog { border: 0; padding: 0; width: min(820px, 92vw); background: var(--sun); color: var(--ink); } dialog::backdrop { background: rgb(16 32 27 / 0.72); }
+  dialog > div { padding: 48px; } dialog h3 { font-size: 40px; line-height: 1.1; margin-bottom: 16px; }
+  .ticket { background: var(--sun); padding: 26px 30px; font-weight: 700; font-size: 22px; width: 320px; }
+
+  .phone { width: min(400px, 100%); height: 620px; background: var(--clay); color: var(--ink); }
+  .phone .jm-front { height: 620px; background: var(--paper); padding: 40px 32px; display: flex; flex-direction: column; }
+  .phone .jm-front h3 { font-size: 42px; line-height: 1.1; margin-top: 150px; } .phone .jm-handle { margin-top: auto; padding: 18px 0; font-weight: 700; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; }
+  .phone .jm-under { padding: 28px 32px 34px; font-size: 19px; } .phone .jm-under b { display: block; font-size: 26px; line-height: 1.25; margin-bottom: 8px; }
+
+  .jm-drag img { width: 340px; margin-right: 16px; flex: none; }
+  .big { font-size: clamp(34px, 5.4vw, 84px); line-height: 1.14; letter-spacing: -0.035em; font-weight: 800; max-width: 15em; }
+  .read { font-size: clamp(26px, 3.3vw, 48px); line-height: 1.42; font-weight: 700; letter-spacing: -0.02em; max-width: 21em; --jm-dim: #52635c; }
+  .pair { display: grid; grid-template-columns: 7fr 5fr; gap: 40px; align-items: start; } .pair figcaption { margin-top: 12px; }
+  .jm-parallax { height: 66vh; }
+  .jm-deck > li { min-height: 74vh; padding: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; } .jm-deck h3 { font-size: clamp(40px, 6vw, 96px); line-height: 1; letter-spacing: -0.04em; } .jm-deck img { width: min(360px, 100%); justify-self: end; }
+  .scene { display: grid; place-content: center; padding: 6vw; } .scene h2 { font-size: clamp(48px, 10vw, 168px); line-height: 1; letter-spacing: -0.05em; font-weight: 900; }
+  .jm-rows { height: 560px; border-top: 2px solid var(--ink); } .jm-rows > li { border-bottom: 2px solid var(--ink); display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+  .jm-rows button { font-size: 34px; font-weight: 800; padding: 14px 0 60px; width: 100%; letter-spacing: -0.03em; } .jm-rows img { height: 270px; object-fit: cover; }
+  .jm-cursor { background: var(--clay); color: #10201b; padding: 9px 14px; font-weight: 700; }
+  .term { font-weight: 800; border-bottom: 4px solid var(--clay); } .jm-preview { width: 240px; }
+  .kin { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 8px 34px; font-size: 26px; font-weight: 700; } .kin img { width: 100%; }
+  .kinset { display: grid; grid-template-columns: 4fr 8fr; gap: 48px; } .kinset .names button { display: block; font-size: 30px; font-weight: 800; padding: 6px 0; } .kinset .pots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .count { display: flex; align-items: center; gap: 22px; font-size: 54px; font-weight: 800; font-variant-numeric: tabular-nums; } .count button { width: 56px; height: 56px; background: var(--ink); color: var(--paper); text-align: center; font-size: 28px; }
+  .round { width: 190px; height: 190px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; }
+  .send { background: var(--ink); color: var(--paper); padding: 18px 28px; font-weight: 700; font-size: 20px; } .send[data-state="done"] { background: var(--leaf); } .send[data-state="failed"] { background: #a82b0e; }
+  .curves { display: grid; gap: 14px; } .curves li { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; } .curves i { display: block; width: 44px; height: 44px; background: var(--clay); } .lane { border-bottom: 2px solid var(--ink); }
+  @media (max-width: 760px) { .say, .pair, .kinset, .jm-deck > li, .is-detail .detail { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, 1fr); } .nav a { display: none; } .jm-rows > li { grid-template-columns: 1fr 120px; } .jm-rows button { font-size: 24px; } .kinset .pots { grid-template-columns: repeat(3, 1fr); } .curves li { grid-template-columns: 1fr; gap: 4px; } .jm-drag img { width: 240px; } }
+</style>
+</head>
+<body>
+<nav class="nav jm-nav" aria-label="시연 구역"><b>가마실</b><a href="#move">이어짐</a><a href="#read">읽기</a><a href="#hand">손</a><a href="#answer">응답</a></nav>
+<header class="top"><h1 data-lines>흙이 불을 만나기까지의 움직임</h1><p>같은 도자기 가게 안에서 스무 가지 움직임을 상황별로 써 본 시연입니다. 위 메뉴가 물러났다 돌아오는 것도 그중 하나입니다. 이름 옆 글자는 코드에서 부르는 이름입니다.</p></header>
+
+<section class="part" id="curves"><div class="say"><h2>속도의 성격</h2><p>거리와 화면은 같고 속도 곡선만 다릅니다. <button class="push" id="run">나란히 움직이기</button></p></div>
+<ul class="curves"><li><span>도착 · arrive</span><div class="lane"><i data-ease="--ease-arrive"></i></div></li><li><span>이동 · travel</span><div class="lane"><i data-ease="--ease-travel"></i></div></li><li><span>극적인 이동 · dramatic</span><div class="lane"><i data-ease="--ease-travel-dramatic"></i></div></li><li><span>퇴장 · leave</span><div class="lane"><i data-ease="--ease-leave"></i></div></li><li><span>스프링 · snap</span><div class="lane"><i data-spring="snap"></i></div></li><li><span>스프링 · settle</span><div class="lane"><i data-spring="settle"></i></div></li><li><span>스프링 · heavy</span><div class="lane"><i data-spring="heavy"></i></div></li><li><span>스프링 · play</span><div class="lane"><i data-spring="play"></i></div></li></ul></section>
+
+<section class="part" id="move"><div class="say"><h2>고른 그릇이 상세 화면이 된다</h2><p>목록에서 고른 물건을 계속 눈으로 따라갈 때. 정렬을 바꾸면 각자 새 자리로 갑니다. <code>morph</code> <code>rearrange</code></p></div>
+<div class="bar"><button class="push" data-sort="all">모두</button><button class="push" data-sort="tall">키 큰 것</button><button class="push" data-sort="mix">순서 섞기</button><button class="push" data-sort="wide">크게 보기</button></div>
+<div id="shop"><ul class="grid"></ul><div class="detail"><img alt=""><div><h3></h3><p>손으로 빚고 장작 가마에서 사흘을 구웠습니다.</p><br><button class="push" id="back">목록으로</button></div></div></div></section>
+
+<section class="part"><div class="say"><h2>표가 안내문으로 펼쳐진다</h2><p>누른 것이 곧 열린 창의 출발점일 때. 닫으면 같은 자리로 접힙니다. <code>expandDialog</code></p></div>
+<button class="ticket" id="ticket">가마 여는 날 신청하기</button><dialog id="dlg" aria-labelledby="dt"><div><h3 id="dt">12월 28일, 가마를 엽니다</h3><p>아침 열 시에 문을 열고 식은 그릇을 함께 꺼냅니다. 자리는 열두 개입니다.</p><br><button class="push" data-close>닫기</button></div></dialog></section>
+
+<section class="part"><div class="say"><h2>끝난 화면 아래에 다음 것이 있다</h2><p>할 일을 마친 화면에서 다음 정보를 조용히 보여 줄 때. 끌거나 누릅니다. <code>underlay</code></p></div>
+<div class="phone jm-underlay" id="phone"><div class="jm-under"><b>택배가 떠나면 알려 드릴까요?</b>깨지지 않게 두 번 감싸 내일 오후에 보냅니다.</div><div class="jm-front"><h3>주문을 마쳤습니다</h3><p>항아리 하나, 48,000원</p><button class="jm-handle"><span>배송 안내</span><span>위로 밀기</span></button></div></div></section>
+
+<section class="part" id="read"><div class="say"><h2>줄마다 자기 자리에서 올라온다</h2><p>화면에 하나뿐인 큰 문장에만. <code>lineMask</code></p></div><p class="big" data-lines>좋은 그릇은 비어 있을 때보다 밥이 담겼을 때 더 좋아 보입니다. 우리는 늘 담긴 모습을 떠올리며 빚습니다.</p></section>
+
+<section class="part"><div class="say"><h2>읽은 데까지 진해진다</h2><p>천천히 읽히고 싶은 한 문단. 스크롤을 멈추면 함께 멈춥니다. <code>readingHighlight</code></p></div><p class="read" id="para">가마 안은 천이백 도까지 오릅니다. 재가 날아와 그릇 어깨에 앉고, 녹아 흐르다가 굳습니다. 어디에 앉을지는 아무도 정하지 못합니다. 그래서 같은 날 같은 흙으로 빚은 그릇도 서로 다른 얼굴로 나옵니다.</p></section>
+
+<section class="part"><div class="say"><h2>사진이 공개되는 두 방식</h2><p>왼쪽은 틀이 먼저 열리고 사진이 뒤따릅니다. 오른쪽은 틀 안에서 사진이 천천히 밀립니다. <code>offsetMask</code> <code>frameParallax</code></p></div>
+<div class="pair"><figure class="jm-offset" id="mask" style="--jm-band: var(--clay)"><span class="jm-frame"><img data-pot="3" data-wide alt="푸른 바탕의 넓은 항아리"></span></figure><figure><div class="jm-parallax" id="para2"><img data-pot="1" alt="붉은 바탕의 긴 병"></div></figure></div></section>
+
+<section class="part"><div class="say"><h2>공정이 한 장씩 쌓인다</h2><p>순서가 있고 앞 단계가 뒤에 남아도 되는 내용. <code>deck</code></p></div>
+<ol class="jm-deck" id="deck"><li style="background:var(--sun)"><h3>빚기</h3><img data-pot="0" alt=""></li><li style="background:var(--blue);color:#fff"><h3>말리기</h3><img data-pot="2" alt=""></li><li style="background:var(--clay)"><h3>굽기</h3><img data-pot="4" alt=""></li></ol></section>
+
+<section class="jm-pin" id="seam"><div class="jm-stage"><div class="jm-scene scene" style="background:var(--leaf);color:var(--paper)"><h2>불을 넣기 전</h2></div><div class="jm-scene scene" style="background:var(--sun)"><h2>불을 넣은 뒤</h2></div></div></section>
+<section class="part"><p>위의 경계는 <code>seam</code>입니다. 앞뒤 분위기가 뒤집히는 한 곳에만 씁니다. 아래는 글자 하나를 붙잡고 다음 장면으로 들어가는 <code>pivotZoom</code>입니다.</p></section>
+<section class="jm-pin" id="pivot"><div class="jm-stage"><div class="jm-scene scene" style="background:var(--paper)"><h2 data-pivot-line>불<span data-pivot="0.87 0.45" style="color:var(--clay)">의</span> 시간</h2></div><div class="jm-scene scene" style="background:var(--clay)"><h2>1,200도</h2></div></div></section>
+
+<section class="part" id="hand"><div class="say"><h2>던지면 속도를 이어받는다</h2><p>옆으로 훑는 줄. 끝에서는 버티다가 돌아옵니다. <code>dragRow</code></p></div><div class="bar"><button class="push" id="prev">이전</button><button class="push" id="next">다음</button><span id="where" style="align-self:center" aria-live="polite"></span></div><div class="jm-drag" id="drag"><div class="jm-track"></div></div></section>
+
+<section class="part"><div class="say"><h2>보는 줄이 자리를 넓힌다</h2><p>항목이 네다섯 개이고 하나씩 비교할 때. <code>focusRows</code></p></div><ul class="jm-rows" id="rows"><li><button>달항아리</button><img data-pot="0" alt=""></li><li><button>긴 목 병</button><img data-pot="1" alt=""></li><li><button>찻사발</button><img data-pot="2" alt=""></li><li><button>넓은 단지</button><img data-pot="3" alt=""></li></ul></section>
+
+<section class="part" id="cursorzone"><div class="say"><h2>이름이 손끝을 따라온다</h2><p>그림이 주인공이라 글자를 얹기 싫은 목록. 터치에서는 이름을 보이게 둡니다. <code>contextCursor</code></p></div><ul class="grid" id="named"></ul><div id="bubble"></div></section>
+
+<section class="part"><div class="say"><h2>글 속 낱말이 그림을 연다</h2><p>글의 흐름을 끊지 않고 보여 줄 때. 누르기와 키보드도 됩니다. <code>inlinePreview</code></p></div><p class="read" id="words">겨울에는 <button class="term" data-preview="pv1">달항아리</button>를 많이 찾고, 여름에는 <button class="term" data-preview="pv2">긴 목 병</button>에 꽃 한 대를 꽂아 두는 분이 많습니다.</p><img class="jm-preview" id="pv1" data-pot="0" alt="달항아리"><img class="jm-preview" id="pv2" data-pot="1" alt="긴 목 병"></section>
+
+<section class="part"><div class="say"><h2>같은 가마의 식구가 함께 켜진다</h2><p>떨어져 있는 것들의 관계를 보여 줄 때. <code>linkedGroups</code></p></div><div class="kinset" id="kin"><div class="names"><button data-group="a">첫째 가마</button><button data-group="b">둘째 가마</button><button data-group="c">셋째 가마</button></div><div class="pots"></div></div></section>
+
+<section class="part" id="answer"><div class="say"><h2>누른 것이 대답한다</h2><p>버튼은 진행과 결과를 말하고, 숫자는 바뀐 방향으로 구르고, 중요한 버튼 하나는 손 쪽으로 기웁니다. <code>stateButton</code> <code>rollText</code> <code>magnetic</code></p></div><div class="row"><button class="send" id="ok">주문 보내기</button><button class="send" id="bad">연결이 끊긴 주문</button><div class="count"><button id="minus" aria-label="하나 빼기">−</button><span id="n" aria-live="polite">3</span><button id="plus" aria-label="하나 더하기">+</button></div><button class="round jm-magnet" id="mag"><span>가마 보러 가기</span></button></div></section>
+
+<script type="module">
+import * as M from './motion.js';
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const POTS = [
+  ['달항아리', '#f3bf2f', '#f5f8f6', 'M150 70h100v26c70 26 104 82 104 144 0 74-58 124-154 124S46 314 46 240c0-62 34-118 104-144z'],
+  ['긴 목 병', '#ec5630', '#10201b', 'M176 30h48v120c0 34 78 60 78 138 0 52-42 82-102 82S98 340 98 288c0-78 78-104 78-138z'],
+  ['찻사발', '#1d6b4b', '#f3bf2f', 'M52 170h296c0 96-40 154-96 172v26H148v-26C92 324 52 266 52 170z'],
+  ['넓은 단지', '#2038c8', '#ec5630', 'M112 110h176v30c60 20 84 60 84 112 0 70-66 116-172 116S28 322 28 252c0-52 24-92 84-112z'],
+  ['물병', '#10201b', '#f5f8f6', 'M150 60h100l-14 70c60 34 84 86 74 150-6 50-38 88-110 88s-104-38-110-88c-10-64 14-116 74-150z'],
+  ['술병', '#c7d3cd', '#2038c8', 'M182 40h36v90c60 20 96 60 96 130 0 66-40 108-114 108S86 326 86 260c0-70 36-110 96-130z'],
+];
+const pot = (i, w = 400, h = 440) => { const [, bg, body, d] = POTS[i]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${200 - w / 2} 0 ${w} ${h}"><rect x="-600" width="1600" height="900" fill="${bg}"/><path d="${d}" fill="${body}"/></svg>`); };
+$$('[data-pot]').forEach((e) => { e.src = 'wide' in e.dataset ? pot(+e.dataset.pot, 700, 440) : pot(+e.dataset.pot); });
+
+M.scrollNav($('.nav'));
+$$('[data-lines]').forEach((e) => M.lineMask(e));
+
+$('#run').onclick = () => $$('.curves i').forEach((e) => {
+  const x = e.parentElement.clientWidth - 44, frames = [{ transform: 'none' }, { transform: `translateX(${x}px)` }];
+  e.getAnimations().forEach((a) => a.cancel());
+  e.animate(frames, { ...(e.dataset.spring ? M.springEasing(M.SPRINGS[e.dataset.spring]) : { duration: 900, easing: getComputedStyle(e).getPropertyValue(e.dataset.ease) }), fill: 'forwards' });
+});
+
+const shop = $('#shop'), grid = shop.querySelector('.grid');
+grid.innerHTML = POTS.concat(POTS.slice(0, 2)).map(([name], i) => `<li data-i="${i}"><button class="pot" aria-label="${name}"><img src="${pot(i % 6)}" alt=""></button></li>`).join('');
+let chosen;
+grid.onclick = (e) => { const b = e.target.closest('.pot'); if (!b) return; chosen = b; const i = b.parentElement.dataset.i % 6, big = shop.querySelector('.detail img');
+  M.morph(() => { big.src = pot(i); shop.querySelector('h3').textContent = POTS[i][0]; shop.classList.add('is-detail'); $('#back').focus({ preventScroll: true }); return big.decode().catch(() => {}); }, { from: [b.firstChild], to: () => [big] }); };
+$('#back').onclick = () => M.morph(() => { shop.classList.remove('is-detail'); chosen.focus({ preventScroll: true }); }, { from: [shop.querySelector('.detail img')], to: () => [chosen.firstChild] });
+$$('[data-sort]').forEach((b) => { b.onclick = () => M.rearrange(grid.children, () => {
+  const li = [...grid.children], k = b.dataset.sort;
+  grid.classList.toggle('is-list', k === 'wide'); li.forEach((e) => { e.hidden = k === 'tall' && ![1, 5, 7].includes(+e.dataset.i); });
+  if (k === 'mix') grid.append(...li.sort((x, y) => (x.dataset.i * 5) % 8 - (y.dataset.i * 5) % 8).reverse()); else grid.append(...li.sort((x, y) => x.dataset.i - y.dataset.i));
+}, { resize: true }); });
+
+M.expandDialog($('#ticket'), $('#dlg'));
+M.underlay($('#phone'));
+M.readingHighlight($('#para')); M.offsetMask($('#mask')); M.frameParallax($('#para2')); M.deck($('#deck'));
+M.seam($('#seam')); M.pivotZoom($('#pivot'));
+
+$('#drag .jm-track').innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<img src="${pot(i)}" alt="${POTS[i][0]}">`).join('');
+const row = M.dragRow($('#drag'), { onIndex: (i, n) => { $('#where').textContent = `${i + 1} / ${n}`; } });
+$('#prev').onclick = row.previous; $('#next').onclick = row.next;
+
+M.focusRows($('#rows'));
+$('#named').innerHTML = [4, 2, 5, 3].map((i) => `<li data-cursor="${POTS[i][0]}"><img src="${pot(i)}" alt="${POTS[i][0]}"></li>`).join('');
+M.contextCursor($('#cursorzone'), $('#bubble')); M.inlinePreview($('#words'));
+$('#kin .pots').innerHTML = [0, 1, 2, 3, 4, 5, 2, 0, 1, 5, 3, 4].map((i, k) => `<img data-group="${'abcbacabccab'[k]}" src="${pot(i)}" alt="${POTS[i][0]}">`).join('');
+M.linkedGroups($('#kin'));
+
+const wait = (t) => new Promise((r) => setTimeout(r, t));
+M.stateButton($('#ok'), () => wait(1200), { busy: '보내는 중', done: '주문을 받았습니다', failed: '다시 보내 주세요' });
+M.stateButton($('#bad'), () => wait(900).then(() => { throw new Error(); }), { busy: '보내는 중', done: '주문을 받았습니다', failed: '연결이 끊겨 보내지 못했습니다' });
+let n = 3; const count = (d) => { n = Math.max(0, n + d); M.rollText($('#n'), String(n), d); };
+$('#minus').onclick = () => count(-1); $('#plus').onclick = () => count(1);
+M.magnetic($('#mag'));
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>
