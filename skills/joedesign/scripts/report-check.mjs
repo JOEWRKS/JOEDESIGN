@@ -477,13 +477,13 @@ function lostIn(r, options) {
   const n = Number((r.cells[1].match(LOST_PART) || [])[1] || 0);
   return [...new Set([...spot.matchAll(/"([^"]{1,60})"\s+\w+\s+gone\b/g)].slice(0, n).map((m) => m[1]))];
 }
-// its `before:` line names the element (element or content cell, not the route) and the `after:` line of the same
-// element cites the approved decision or the user's words
+// its `before:` line names the element (element or content cell, not the route) and either line of the pair cites the
+// approved decision or the user's words (R5 reads the citation on either line too)
 function lossDecided(live, name) {
   const pairs = live.map((l) => l.replaceAll('**', '').match(BA_LINE)).filter(Boolean)
     .map((m) => ({ side: m[1].toLowerCase(), cells: m[2].split('|'), text: m[2] }));
   return pairs.some((b) => b.side === 'before' && flat(b.cells.slice(0, 2).join('|')).includes(flat(name)) &&
-    pairs.some((a) => a.side === 'after' && baKey(a.cells[0].trim()) === baKey(b.cells[0].trim()) && (DECIDED.test(a.text) || WAIVED.test(a.text))));
+    pairs.some((a) => a.side === 'after' && baKey(a.cells[0].trim()) === baKey(b.cells[0].trim()) && [b, a].some((x) => DECIDED.test(x.text) || WAIVED.test(x.text))));
 }
 const WAIVED = /(?:accepted|waived) by (?:the )?user\s*[:\uFF1A]?\s*["\u201C'\u2018]|\uC0AC\uC6A9\uC790\s*(?:\uC218\uC6A9|\uBA74\uC81C|\uD5C8\uC6A9)\s*[:\uFF1A]?\s*["\u201C'\u2018]/i;
 function visualFiles(lines) {

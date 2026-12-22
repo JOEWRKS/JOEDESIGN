@@ -122,6 +122,9 @@ test('R17: a loss the definition decided or the user accepted in words stays a l
   assert.deepEqual(both(local([PAGE[3]], pair(' product decision pending; accepted by the user: "drop the stories block"'))), []);
   const lists = 'before: Volume | title | /\nbefore: Stories | title and text | /stories\nafter: Volume | title | /\nafter: Stories | hidden | - decided in rev 7 DEC-012';
   assert.deepEqual(both(local([PAGE[3]], lists)), [], 'befores listed first, then afters');
+  const first = 'before: Stories | title and text | /stories decided in rev 7 DEC-012\nafter: Stories | hidden | -';
+  assert.deepEqual(both(local([PAGE[3]], first)), [], 'the decision may stand on the before line, as in R5');
+  assert.equal(r17(local([PAGE[3]], first.replace('after: Stories', 'after: Footer'))).length, 1, 'but the pair must be complete');
   assert.equal(r17(local([PAGE[3]], pair(''))).length, 1);
   assert.equal(r17(local([PAGE[3]], pair(' decided in rev 7 DEC-012').replace('Stories', 'Footer'))).length, 1);
 });
