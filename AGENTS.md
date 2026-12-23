@@ -1,10 +1,11 @@
 # JOEDESIGN repository
 
-## T052 2.3.0 후보: 검사 세 가지 (2026-12-23, 현재)
+## T052 2.3.0: 검사 세 가지 (2026-12-23, 현재)
 
 - 지시: 사용자 "검사 3개 추가"(2026-12-23). 브랜치 `claude/three-checks`, 로컬 커밋.
 - 변경: page-audit의 한글 낱말 끊김과 320px·글자 130% 읽기, 새 스크립트 `side-by-side.mjs`(판정 없음), SKILL.md·visual-translation·visual-production 안내. 시험 `tests/three-checks-230.tests.mjs` 10건.
-- 게시 전: VERSION은 올리지 않았다.
+- 게시: 사용자 "2.3.0 게시·설치"(2026-12-23). 태그 v2.3.0·Release·개인 설치(evals/v2.3.0-release-20261223/). 기록은 CHANGELOG 2.3.0.
+- 남은 것: 나란히 보기 안내를 에이전트가 실제로 따르는지 시험하지 않았다.
 
 ## T051 2.2.0: 움직임 라이브러리 (2026-12-22)
 
