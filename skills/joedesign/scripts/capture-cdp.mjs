@@ -83,10 +83,15 @@ const MIME = { html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8'
   webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
   mp4: 'video/mp4', webm: 'video/webm', wasm: 'application/wasm' };
 
+// ports browsers and Node's fetch refuse to open (the fetch standard's list, from 1024 up). A system may hand one out for
+// port 0: Windows can start its range at 1024 (2.3.0)
+const REFUSED = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+export const usablePort = (port) => !REFUSED.has(port);
+
 // Serve one folder on 127.0.0.1 at a port the system picks, for as long as the script runs (2.1.2). A server on a
 // port number chosen by hand can answer with another project's page: on Windows two `python -m http.server` can hold
 // one port, and which of them answers is not defined. Own measuring scripts can import this too.
-export async function serveSite(dir) {
+export async function serveSite(dir, { usable = usablePort } = {}) {
   const root = fs.realpathSync(path.resolve(dir));
   if (!fs.statSync(root).isDirectory()) throw new Error(`--site is not a folder: ${dir}`);
   const server = http.createServer((req, res) => {
@@ -112,7 +117,12 @@ export async function serveSite(dir) {
       return fs.createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
     } catch { return res.headersSent ? res.destroy() : end(400); }
   });
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen({ port: 0, host: '127.0.0.1', exclusive: true }, resolve); });
+  for (let left = 20; ; left -= 1) {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen({ port: 0, host: '127.0.0.1', exclusive: true }, () => { server.off('error', reject); resolve(); }); });
+    if (usable(server.address().port)) break;
+    await new Promise((resolve) => { server.close(resolve); });
+    if (left <= 1) throw new Error('no port that a browser will open was free');
+  }
   return { origin: `http://127.0.0.1:${server.address().port}`,
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }) };
 }
@@ -190,7 +200,17 @@ export function browserHome() {
   return { dir, env: { TMP: temp, TEMP: temp, TMPDIR: temp }, remove };
 }
 
-export async function launch(executable, requestedPort = cdpPort()) {
+export async function launch(executable, requestedPort = cdpPort(), { usable = usablePort } = {}) {
+  if (requestedPort && !usable(requestedPort)) throw new Error(`CDP port ${requestedPort} is one that browsers and Node refuse to open; choose another`);
+  for (let left = 5; ; left -= 1) {
+    const browser = await launchOnce(executable, requestedPort, usable);
+    if (browser) return browser;
+    if (left <= 1) throw new Error('browser did not start (every port it was given is one that Node refuses to open)');
+  }
+}
+
+// null when the system gave the browser a port that cannot be opened: that browser is ended
+async function launchOnce(executable, requestedPort, usable) {
   if (typeof WebSocket !== 'function') throw new Error('Node 22 or later is needed (global WebSocket)');
   const exe = findBrowser(executable);
   if (requestedPort) {
@@ -232,7 +252,10 @@ export async function launch(executable, requestedPort = cdpPort()) {
     if (!port) await sleep(150);
   }
   if (!port) { discard(); throw new Error(requestedPort ? `browser did not start (port ${requestedPort} not answering)` : 'browser did not start (no DevToolsActivePort)'); }
-  const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  if (!usable(port)) { discard(); return null; }
+  let version;
+  // a browser left running here would keep the script alive for good
+  try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (e) { discard(); throw e; }
   return {
     product: version.Browser,
     async page() {

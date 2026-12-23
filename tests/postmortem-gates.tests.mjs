@@ -430,10 +430,11 @@ test('cdpPort reads JOEDESIGN_CDP_PORT and refuses non-ports', async () => {
 });
 
 test('launch listens on the requested CDP port', async (t) => {
-  const { launch, findBrowser } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
+  const { launch, findBrowser, usablePort } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
   try { findBrowser(); } catch { t.skip('no Chrome or Edge'); return; }
   const net = await import('node:net');
-  const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  let port;
+  do port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); }); while (!usablePort(port));
   const browser = await launch(undefined, port);
   try {
     const res = await fetch(`http://127.0.0.1:${port}/json/version`);
@@ -442,10 +443,11 @@ test('launch listens on the requested CDP port', async (t) => {
 });
 
 test('launch refuses a fixed CDP port another debugger already holds', async (t) => {
-  const { launch, findBrowser } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
+  const { launch, findBrowser, usablePort } = await import('../skills/joedesign/scripts/capture-cdp.mjs');
   try { findBrowser(); } catch { t.skip('no Chrome or Edge'); return; }
   const net = await import('node:net');
-  const port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  let port;
+  do port = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); }); while (!usablePort(port));
   const first = await launch(undefined, port);
   try { await assert.rejects(launch(undefined, port), /already in use/); } finally { await first.close(); }
 });

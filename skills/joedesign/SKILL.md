@@ -289,7 +289,8 @@ required when the report changes or measures the screen. Visible changes then ne
   what repeats, how sections meet> (captures a.png, b.png)`: one capture per size, the
   narrowest (≤480) and widest (≥1024); `seen:` names the file and says what it shows.
 - `page-audit | N finding(s) | ...` as `scripts/page-audit.mjs` prints it. It also reads Korean words cut
-  at a line end in titles and labels, and the page at 320px with text at 130% (2.3.0).
+  at a line end, the page at 320px with text at 130%, and every usual width (360 to 1440) plus both sides
+  of each width where the page's own CSS switches layout (2.3.0). Do not check only the two captured sizes.
 - Material or new-direction work: a `critique` line and one line per specialist
   (`<name> | run | ... | <SKILL.md path> sha256 <hex>` or `not run`).
 - Local repair: the `hierarchy` line `page-audit.mjs --before <before audit>` prints; a

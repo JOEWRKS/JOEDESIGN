@@ -8,9 +8,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit, summarize } from '../skills/joedesign/scripts/page-audit.mjs';
+import { audit, pickWidths, summarize } from '../skills/joedesign/scripts/page-audit.mjs';
 import { sideBySide } from '../skills/joedesign/scripts/side-by-side.mjs';
-import { findBrowser, removeFolder } from '../skills/joedesign/scripts/capture-cdp.mjs';
+import { findBrowser, launch, removeFolder, serveSite, usablePort } from '../skills/joedesign/scripts/capture-cdp.mjs';
 
 const scripts = fileURLToPath(new URL('../skills/joedesign/scripts/', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'jd-230-'));
@@ -23,13 +23,16 @@ const run = (name, body, css = '', extra = {}) => {
   writeFileSync(join(dir, 'index.html'), `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${name}</title><style>body{margin:0;font:16px/1.5 sans-serif}${css}</style><body>${body}</body></html>`);
   return audit({ site: dir, out: join(dir, 'out'), sizes: [[390, 844]], scroll: [0], dpr: 1, settle: 50, name: 'p', text: 0, ...extra });
 };
-const TITLE = '<h1 style="width:150px;font-size:30px">오래도록 보관함에 간직하세요</h1>';
+// the box is 1.7 times the drawn width of its word, so the second word is cut in any font (a runner may have no Korean one)
+const title = (w) => `<h1 style="font-size:30px"><span>${w}</span> ${w}</h1><script>{ const h = document.currentScript.previousElementSibling;
+  h.style.width = h.firstElementChild.getBoundingClientRect().width * 1.7 + 'px'; }</script>`;
+const TITLE = title('보관함에서');
 
 test('a title with a Korean word cut at a line end is a finding; keep-all clears it', needs, async () => {
   const bad = await run('cut', TITLE);
   assert.equal(bad.sizes[0].words.length, 1);
   assert.equal(bad.findings, 1);
-  assert.match(summarize(bad, 'x.json'), /390x844 word split at a line end in 1 title\(s\) or label\(s\): ".+" in "오래도록 보관함에 간직하세요" \(`word-break: keep-all`\)/);
+  assert.match(summarize(bad, 'x.json'), /390x844 word split at a line end in 1 title\(s\) or label\(s\): ".+" in "보관함에서 보관함에서" \(`word-break: keep-all`\)/);
   assert.equal((await run('kept', TITLE, 'h1{word-break:keep-all}')).findings, 0);
 });
 
@@ -74,7 +77,7 @@ test('text that runs out of a coloured cell with larger text is found; an overha
 });
 
 test('several titles cut for one reason are one finding that lists them; a row inside a scroller is not blamed for a wide page', needs, async () => {
-  const r = await run('many', TITLE + TITLE.replace('오래도록', '언제까지나') + '<div id="rail" style="overflow-x:auto"><i style="display:block;width:2000px">rail</i></div><div id="wide" style="width:350px">Box</div>', '', { text: 1.3 });
+  const r = await run('many', TITLE + title('언제까지나') + '<div id="rail" style="overflow-x:auto"><i style="display:block;width:2000px">rail</i></div><div id="wide" style="width:350px">Box</div>', '', { text: 1.3 });
   assert.equal(r.sizes[0].words.length, 2);
   assert.deepEqual(r.narrow.findings.filter((f) => f.kind === 'page').map((f) => f.by), ['div#wide']);
   assert.equal(r.findings, 2);
@@ -86,6 +89,63 @@ test('what is already wrong at 320 says so, and what the audited sizes reported 
   const twice = await run('known', TITLE, '', { text: 1.3 });
   assert.equal(twice.sizes[0].words.length, 1);
   assert.equal(twice.narrow.findings.filter((f) => f.kind === 'word').length, 0);
+});
+
+test('a page that scrolls smoothly is still seen to scroll sideways', needs, async () => {
+  const r = await run('smooth', '<div style="width:350px;height:40px"></div>', 'html{scroll-behavior:smooth}', { text: 1.3 });
+  assert.deepEqual(r.narrow.findings.map((f) => f.kind), ['page']);
+});
+
+test('a label shortened with an ellipsis on purpose is not a finding', needs, async () => {
+  const r = await run('dots', '<button>Add the lamp to the cart</button>', 'button{width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', { text: 1.3, widths: true });
+  assert.equal(r.findings, 0);
+});
+
+test('a layout that breaks only between the audited sizes is found, as one finding naming its widths', needs, async () => {
+  // three columns from 700 on, but they need 900: 390 and 1440 are both fine
+  const css = '.g{display:block}.c{height:40px}@media (min-width:700px){.g{display:flex}.c{flex:0 0 300px}}';
+  const body = '<div class="g"><div class="c">One</div><div class="c">Two</div><div class="c">Three</div></div>';
+  const bad = await run('between', body, css, { widths: true });
+  assert.deepEqual(bad.widths.switches, [700]);
+  assert.ok(bad.widths.widths.includes(699) && bad.widths.widths.includes(700));
+  assert.deepEqual(bad.widths.findings.map((f) => [f.kind, f.widths]), [['page', [768, 700]]]);
+  assert.equal(bad.findings, 1);
+  assert.match(summarize(bad, 'x.json'), /at widths 768, 700: the page scrolls sideways by \d+px[\s\S]*switches at 700[\s\S]*\+ \d+ widths/);
+  assert.equal((await run('between-ok', body, css.replace('0 0 300px', '1 1 0'), { widths: true })).findings, 0);
+});
+
+test('text moving through a clip edge is not a finding; the same text standing still there is', needs, async () => {
+  const strip = (name, css) => run(name, '<div class="s"><b>Moving words</b></div>', `.s{position:relative;overflow:hidden;width:200px;height:30px}b{position:absolute;white-space:nowrap;left:-20px;${css}}@keyframes m{from{transform:translateX(0)}to{transform:translateX(-4000px)}}`, { widths: true, sizes: [[390, 100]] , scroll: [5000] });
+  assert.equal((await strip('moving', 'animation:m 400s linear infinite')).widths.findings.length, 0);
+  const still = await strip('still', '');
+  assert.ok(still.sizes[0].clip.length + still.widths.findings.length > 0);
+});
+
+test('a menu that disappears at a middle width is found there', needs, async () => {
+  const r = await run('gone', '<header><a href="/shop.html">Shop</a></header>', '@media (min-width:600px) and (max-width:899.98px){header a{display:none}}', { widths: true });
+  assert.deepEqual(r.widths.switches, [600, 900]);
+  assert.deepEqual(r.widths.findings.map((f) => [f.kind, f.text, f.widths]), [['reach', 'Shop', [899, 768, 600]]]);
+});
+
+test('the widths measured: em and range queries are read, and switches past the first six are named', needs, async () => {
+  const r = await run('units', '<p>Text</p>', '@media (min-width:40em){p{margin:0}}@media (width < 1200px){p{padding:0}}@media print and (min-width:999px){p{top:0}}', { widths: true });
+  assert.ok([640, 1200].every((w) => r.widths.switches.includes(w)));
+  const p = pickWidths([400, 500, 600, 700, 800, 900, 1000].map((at) => ({ at, rules: at === 400 ? 1 : 5 })), [1280]);
+  assert.deepEqual(p.left_out, [400]);
+  assert.ok(p.widths.includes(1280) && p.widths.includes(499) && !p.widths.includes(400));
+});
+
+test('a port that browsers refuse is given back and another taken, by the preview server and by the browser', needs, async () => {
+  assert.ok(!usablePort(6000) && !usablePort(2049) && usablePort(8080));
+  const refuseTwice = () => { const seen = []; return { seen, usable: (p) => { seen.push(p); return seen.length > 2; } }; };
+  const a = refuseTwice(), site = await serveSite(tmpdir(), a);
+  assert.equal(a.seen.length, 3);
+  assert.ok(site.origin.endsWith(`:${a.seen[2]}`));
+  await site.close();
+  const b = refuseTwice(), browser = await launch(undefined, 0, b);
+  assert.equal(b.seen.length, 3);
+  await browser.close();
+  await assert.rejects(launch(undefined, 6000), /6000 is one that browsers and Node refuse/);
 });
 
 test('--text 0 skips the narrow reading and a wrong factor is refused', needs, () => {

@@ -7,7 +7,7 @@
 | 설치 단위 | `skills/joedesign/` 전체 |
 | 스킬 ID·실행 요청 | `joedesign` · `$joedesign` |
 | 버전 원본 | [VERSION](../skills/joedesign/VERSION) |
-| 2.3.0 변경 경계 | page-audit의 한글 낱말 끊김과 320x640·글자 130% 읽기(`--text`, 지적 수와 종료 코드에 포함), 새 스크립트 `side-by-side.mjs`(판정 없음), 안내 문구 세 곳 |
+| 2.3.0 변경 경계 | page-audit의 여러 화면 폭과 배치 경계 읽기(`--widths`), 한글 낱말 끊김과 320x640·글자 130% 읽기(`--text`, 지적 수와 종료 코드에 포함), 새 스크립트 `side-by-side.mjs`(판정 없음), 안내 문구 세 곳 |
 | 2.2.0 변경 경계 | 움직임 라이브러리 `references/motion-library.md`·`assets/motion/`(새 폴더), report-check P5(JOEFLOW 위임 표)·R17(사라진 내용은 `local repair` 아님), page-audit `moved` 줄의 `N no longer shown`, 다른 스크립트가 불러올 때 실행되지 않게 함 |
 | 2.1.3 변경 경계 | capture-cdp `launch`·capture.mjs가 브라우저 임시 폴더를 실행 뒤 지움, 주인이 끝난 폴더는 다음 실행이 지움 |
 | 2.1.2 변경 경계 | page-audit 같은 페이지 링크 도달, filmstrip 미리 돌리기·`not observed`(종료 코드 3)·`--cold`, capture-cdp·page-audit·filmstrip `--site <폴더>` |
