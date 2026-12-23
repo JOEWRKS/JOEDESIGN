@@ -110,6 +110,15 @@ the largest competing element or unresolved relationship. Lack of overflow, pass
 contrast and a matching token specimen cannot substitute for this judgment. A required
 unresolved visual judgment prevents expansion; a reviewer label alone does not clear it.
 
+For a new direction or a redesign, also look at the result next to earlier work, because the same
+default layout tends to come back from project to project. When captures of up to three earlier pages of
+other products exist (the previous direction of this one counts too), run
+`node <skill folder>/scripts/side-by-side.mjs --now <capture> --past <capture>,<capture> --out <png>`,
+open the picture, and say in the critique what repeats: first screen, section order, or type and colour.
+A repeat is kept when the content or an approved source asks for it, and changed when it is only habit.
+Pages of one product are meant to agree, so do not make them differ. The script gives no verdict; with
+no earlier capture, say `not compared`.
+
 For information-heavy screens, use the
 [handoff's visual roles](operation.md#product-meaning-to-visual-roles) to compare
 what draws attention first with what the task makes important. Check notice weight,

@@ -62,7 +62,9 @@ supported weights; coordinate size, weight, line height, measure and placement.
 Starting sizes 12, 14, 16, 20, 24, 32, 40, 48, 64px are optional for unresolved
 roles, not approved tokens. Inspect the actual language, typeface, line breaks and
 mobile reading texture; do not manufacture hierarchy through tiny size differences
-or apply Latin measure mechanically to CJK, code or tables.
+or apply Latin measure mechanically to CJK, code or tables. Browsers break Korean between any two
+letters: give Korean titles, buttons and labels `word-break: keep-all` with `overflow-wrap: anywhere`,
+and let boxes that hold text grow with it (`min-height`, wrapping) instead of fixing their size.
 
 Assign color by semantic role and attention priority; use surfaces for real layers
 and containment. Preserve state meaning with needed non-color cues. For applicable

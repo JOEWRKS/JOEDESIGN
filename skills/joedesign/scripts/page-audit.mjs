@@ -4,7 +4,8 @@
 //
 //   node page-audit.mjs --url http://localhost:5173/ --sizes 1440x900,390x844,360x640 --out <dir>
 //        (--site <folder> in place of --url http://...: the script serves that folder on a free port; --url /path picks the page)
-//        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH] [--before <dir>/home-audit.json]
+//        [--scroll 0,150,300] [--dpr 1] [--name home] [--settle 500] [--browser PATH] [--text 1.3 | --text 0 (skip narrow)]
+//        [--before <dir>/home-audit.json]
 //
 // What it reads, at every size (2.1.0 postmortem gates; each check is a defect class that measured
 // rule rows had passed):
@@ -18,6 +19,11 @@
 //            function offered there that is not a link (search; named header buttons such as a cart),
 //            is reachable at every other size: visible and hit-testable, or inside a menu that a
 //            visible toggle opens; a same-page link (`#shop`) is a destination too (2.1.2), `#` and `#top` are not
+//   words    a Korean word broken in the middle at a line end (`보` / `관함`) in a title, button, label or other short
+//            text; browsers break Korean between any two letters unless `word-break: keep-all` is set. Long body
+//            text is counted in `words_body` and is not a finding (2.3.0)
+//   narrow   the page once more at 320x640 with every text size multiplied (--text, default 1.3): sideways page
+//            scroll, cut text and text that runs out of its button or coloured box that the sizes above did not show (2.3.0)
 //   type, assets, tokens   the three largest text sizes, the image/font/video files the page loads,
 //            and the :root custom properties with the rules that use them; with --before (an audit of the
 //            page before the change) the script compares them and prints `hierarchy`, `assets` and `tokens`
@@ -118,6 +124,98 @@ export const CLIP_JS = `(() => {
   }
   const seen = new Set();
   return found.filter((f) => { const k = f.text + f.by + f.edge; if (seen.has(k)) return false; seen.add(k); return true; });
+})()`;
+
+// Korean words cut in two by a line end, one entry per text block. `title`: a heading, control or label, text of 20px or
+// more, or a block of 40 characters or fewer; the rest is body text. `wide`: the word is wider than its block, so
+// keep-all alone cannot hold it together.
+export const WORDS_JS = `(() => {
+  const by = new Map();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement;
+    if (!el || !/[가-힣]{2}/.test(node.data) || el.closest('[hidden],[aria-hidden="true"],script,style,noscript,textarea,select,svg')) continue;
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden' || s.writingMode !== 'horizontal-tb') continue;
+    let shown = true;
+    for (let n = el; n && shown; n = n.parentElement) shown = parseFloat(getComputedStyle(n).opacity) > 0;
+    if (!shown) continue;
+    let block = el;
+    while (block.parentElement && block !== document.body && getComputedStyle(block).display === 'inline') block = block.parentElement;
+    for (const m of node.data.matchAll(/[가-힣]{2,}/g)) {
+      const range = document.createRange(); range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      const rects = [...range.getClientRects()].filter((q) => q.width > 0);
+      if (rects.length < 2 || !rects.some((q) => Math.abs(q.top - rects[0].top) > q.height / 2)) continue;
+      const text = block.textContent.replace(/\\s+/g, ' ').trim();
+      const title = !!block.closest('h1,h2,h3,h4,h5,h6,button,[role="button"],label,legend,summary,th,dt,nav') || parseFloat(s.fontSize) >= 20 || text.length <= 40;
+      const cs = getComputedStyle(block), room = block.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const g = by.get(block) || { text: text.slice(0, 48), title, words: [], wide: false };
+      g.words.push(m[0]); if (room > 0 && rects.reduce((n, q) => n + q.width, 0) > room) g.wide = true;
+      by.set(block, g);
+    }
+  }
+  return [...by.values()];
+})()`;
+
+// every text size multiplied by f, as a reader's larger-text setting does; sizes are read before any is changed
+export const growJs = (f) => `(() => {
+  const list = [...document.body.querySelectorAll('*')].filter((e) => !e.closest('script,style,noscript,svg')).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]);
+  for (const [e, px] of list) { e.style.setProperty('transition', 'none', 'important'); e.style.setProperty('font-size', px * ${f} + 'px', 'important'); }
+  return list.length;
+})()`;
+
+// sideways page scroll, controls whose own text runs out of their box, and (kind `box`) other text that runs sideways
+// out of the coloured or bordered box it sits on; differences under 4px are left out
+export const OVERFLOW_JS = `(() => {
+  const label = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/)[0] : '');
+  const out = [], W = document.documentElement.clientWidth;
+  // inside a box that scrolls or hides sideways: it cannot be what widens the page
+  const held = (e, top = document.body) => { for (let n = e.parentElement; n && n !== top && n !== document.body; n = n.parentElement) if (getComputedStyle(n).overflowX !== 'visible') return true; return false; };
+  window.scrollTo(1e6, 0); const over = Math.round(scrollX); window.scrollTo(0, 0);
+  if (over > 1) {
+    let widest = null, right = W + 1;
+    for (const e of document.body.querySelectorAll('*')) { const r = e.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.right < right || held(e)) continue;
+      if (r.right > right || !widest || widest.contains(e)) { right = r.right; widest = e; } }
+    let words = widest?.textContent || '';
+    if (!widest) { // no box is that wide: the longest unbroken text is
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), g = document.createRange();
+      for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.data.trim() || held(n.parentElement)) continue; g.selectNodeContents(n);
+        for (const r of g.getClientRects()) if (r.width > 1 && r.right > right) { right = r.right; widest = n.parentElement; words = n.data; } }
+    }
+    out.push({ kind: 'page', by: widest ? label(widest) : 'page', px: over, text: words.replace(/\\s+/g, ' ').trim().slice(0, 48) });
+  }
+  for (const e of document.querySelectorAll('button,[role="button"],a')) {
+    const s = getComputedStyle(e), b = e.getBoundingClientRect();
+    if (b.width <= 2 || b.height <= 2 || s.visibility === 'hidden' || s.display === 'inline' || e.closest('[hidden],[aria-hidden="true"]')) continue;
+    const range = document.createRange(), walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let px = 0;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const ps = getComputedStyle(n.parentElement), pb = n.parentElement.getBoundingClientRect();
+      if (!n.data.trim() || (pb.width <= 2 && pb.height <= 2) || /absolute|fixed/.test(ps.position) || n.parentElement.closest('[aria-hidden="true"]')) continue;
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) if (r.width > 1) px = Math.max(px, r.right - b.right, b.left - r.left, r.bottom - b.bottom - r.height * 0.25, b.top - r.top - r.height * 0.25);
+    }
+    if (px >= 4) out.push({ kind: 'control', by: label(e), px: Math.round(px), text: e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 48) });
+  }
+  const painted = (e) => { const s = getComputedStyle(e);
+    return (!/^rgba\\(.*, 0\\)$|^transparent$/.test(s.backgroundColor) || s.backgroundImage !== 'none' || (parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0)); };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!n.data.trim() || el.closest('button,[role="button"],a,[hidden],[aria-hidden="true"],script,style,noscript,svg,select,textarea')) continue;
+    const s = getComputedStyle(el), b = el.getBoundingClientRect();
+    if (s.visibility === 'hidden' || b.width <= 2 || b.height <= 2) continue;
+    let box = el, loose = false;
+    while (box && box !== document.body && !painted(box)) { loose ||= /absolute|fixed/.test(getComputedStyle(box).position); box = box.parentElement; }
+    if (!box || box === document.body || loose || held(el, box) || getComputedStyle(box).display === 'inline' || getComputedStyle(box).overflowX !== 'visible') continue;
+    range.selectNodeContents(n);
+    const q = box.getBoundingClientRect();
+    let px = 0;
+    for (const r of range.getClientRects()) if (r.width > 1) px = Math.max(px, r.right - q.right, q.left - r.left);
+    if (px >= 4) out.push({ kind: 'box', by: label(box), px: Math.round(px), text: n.data.replace(/\\s+/g, ' ').trim().slice(0, 48) });
+  }
+  return out;
 })()`;
 
 // a link's destination: path and query, plus the fragment when it stays on this page; '' for the page itself (#, #top)
@@ -395,6 +493,51 @@ export function rhythmFindings(sections) {
   return out;
 }
 
+export const NARROW = [320, 640];
+
+// one more reading at 320 wide with larger text. What the page already shows there at its own text size is read first,
+// so each finding says which of the two brings it out; a cut or word the audited sizes already reported is not repeated.
+async function narrowAt(browser, url, options, known, out) {
+  const [width, height] = NARROW;
+  const page = await browser.page();
+  const read = async () => {
+    const over = await page.evaluate(OVERFLOW_JS), wide = over.find((o) => o.kind === 'page');
+    const list = over.filter((o) => o.kind !== 'box' || o.text !== wide?.text).map((o) => ({ ...o, key: `${o.kind}|${o.by}|${o.text}` }));
+    for (const w of await page.evaluate(WORDS_JS)) if (w.title) list.push({ kind: 'word', ...w, key: `word|${w.text}` });
+    const sideways = !!wide; // text past the window edge is then the same defect, as is text already out of its box
+    const outside = new Set(list.filter((f) => f.kind === 'box').map((f) => f.text));
+    const total = await page.evaluate('document.documentElement.scrollHeight');
+    for (let y = 0, k = 0; y < total && k < 20; y += height - 80, k += 1) {
+      await page.evaluate(`window.scrollTo({ top: ${y}, behavior: 'instant' })`);
+      await frames(page, 2);
+      for (const c of await page.evaluate(CLIP_JS)) if (!(c.by === 'viewport' && (sideways || outside.has(c.text)))) list.push({ kind: 'clip', ...c, key: `clip|${c.text}|${c.by}|${c.edge}` });
+    }
+    await page.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
+    await frames(page, 2);
+    return list;
+  };
+  try {
+    await page.setup({ width, height, dpr: options.dpr });
+    await page.goto(url.href, options.settle);
+    const plain = await read();
+    await page.evaluate(growJs(options.text));
+    await sleep(200);
+    const grown = await read();
+    const shot = path.join(out, `${options.name}-${width}x${height}-text${Math.round(options.text * 100)}-full.png`);
+    await page.shot(shot, { full: true });
+    const at = new Map();
+    for (const [when, list] of [['at 320 wide', plain], [`with text at ${Math.round(options.text * 100)}%`, grown]]) {
+      for (const { key, ...f } of list) {
+        if (f.kind === 'box' && list === plain) known.add(key); // out of its box at its own size too: may be the design
+        if (known.has(key)) continue;
+        const group = f.kind === 'box' ? `box|${f.by}` : key, same = at.get(group); // the same cell in every row is one finding
+        if (!same) at.set(group, { when, ...f }); else if (f.kind === 'box') (same.also ||= []).push(f.text);
+      }
+    }
+    return { size: `${width}x${height}`, text: options.text, capture: { path: rel(shot), sha256: sha(shot) }, findings: [...at.values()] };
+  } finally { page.close(); }
+}
+
 const sha = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const rel = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
 
@@ -414,7 +557,7 @@ async function auditAt(url, options) {
     for (const [width, height] of sizes) {
       const page = await browser.page();
       const size = `${width}x${height}`;
-      const entry = { size, captures: [], rhythm: [], clip: [], reach: [] };
+      const entry = { size, captures: [], rhythm: [], clip: [], reach: [], words: [], words_body: 0 };
       try {
         await page.setup({ width, height, dpr: options.dpr });
         await page.goto(url.href, options.settle);
@@ -435,6 +578,9 @@ async function auditAt(url, options) {
         }
         await page.evaluate('window.scrollTo(0, 0)');
         await frames(page, 2);
+        const words = await page.evaluate(WORDS_JS);
+        entry.words = words.filter((w) => w.title).map(({ text, words: broken, wide }) => ({ text, words: broken, wide }));
+        entry.words_body = words.filter((w) => !w.title).reduce((n, w) => n + w.words.length, 0);
         if (dests === null) {
           dests = await page.evaluate(NAV_JS);
           entry.destinations = dests;
@@ -451,8 +597,14 @@ async function auditAt(url, options) {
       } finally {
         page.close();
       }
-      result.findings += entry.rhythm.length + entry.clip.length + entry.reach.length;
+      result.findings += entry.rhythm.length + entry.clip.length + entry.reach.length + wordGroups(entry.words).length;
       result.sizes.push(entry);
+    }
+    if (options.text) {
+      const known = new Set(result.sizes.flatMap((e) => [...e.words.map((w) => `word|${w.text}`), ...e.clip.map((c) => `clip|${c.text}|${c.by}|${c.edge}`)]));
+      result.narrow = await narrowAt(browser, url, options, known, out);
+      const cut = result.narrow.findings.filter((f) => f.kind === 'word');
+      result.findings += result.narrow.findings.length - cut.length + wordGroups(cut).length;
     }
   } finally {
     await browser.close();
@@ -462,25 +614,45 @@ async function auditAt(url, options) {
 
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 
+// words cut at a line end share one cause per group (no keep-all, or a word wider than its block), so each group at one
+// size is one finding that lists its places
+export function wordGroups(words) {
+  return [false, true].map((wide) => words.filter((w) => !!w.wide === wide)).filter((g) => g.length);
+}
+const wordLines = (at, words) => wordGroups(words).map((g) => `${at} word split at a line end in ${g.length} title(s) or label(s): ` +
+  g.slice(0, 5).map((w) => `${w.words.map((x) => `"${x}"`).join(', ')} in "${w.text}"`).join('; ') + (g.length > 5 ? `; +${g.length - 5} more in the audit` : '') +
+  (g[0].wide ? ' (the word is wider than its block: a smaller size or more room, not only keep-all)' : ' (`word-break: keep-all`)'));
+
 export function summarize(result, jsonPath) {
   const lines = [];
   if (result.compare) for (const l of result.compare.lines) lines.push(`suggested line: ${l}`);
   for (const s of result.sizes) {
     for (const r of s.rhythm) lines.push(`${s.size} rhythm: ${r.sections.join(' then ')} repeat one composition (${r.repeat})`);
     for (const c of s.clip) lines.push(`${s.size} clip at scroll ${c.scroll}: "${c.text}" ${c.edge} edge at ${c.text_at}, cut by ${c.by} at ${c.clip_at}`);
+    lines.push(...wordLines(s.size, s.words || []));
     for (const r of s.reach) lines.push(`${s.size} reach: ${safeDecode(r.href)} "${r.text}" ${r.why}`);
   }
+  for (const f of result.narrow?.findings || []) {
+    const at = `${result.narrow.size} narrow, ${f.when}:`;
+    if (f.kind === 'word') continue;
+    if (f.kind === 'clip') lines.push(`${at} "${f.text}" ${f.edge} edge cut by ${f.by}`);
+    else if (f.kind === 'page') lines.push(`${at} the page scrolls sideways by ${f.px}px, widest ${f.by} "${f.text}"`);
+    else lines.push(`${at} "${f.text}"${f.also ? ` and ${f.also.length} more` : ''} runs ${f.px}px out of ${f.by}`);
+  }
+  if (result.narrow) lines.push(...wordLines(`${result.narrow.size} narrow:`, result.narrow.findings.filter((f) => f.kind === 'word')));
+  const body = result.sizes.reduce((k, x) => k + (x.words_body || 0), 0);
+  if (body) lines.push(`words: ${body} Korean word(s) broken at a line end in long body text (not a finding; \`word-break: keep-all\` with \`overflow-wrap: anywhere\` keeps words whole)`);
   const n = result.sizes.length;
   const dests = result.sizes[0]?.destinations;
   if (dests) lines.push(`reach: ${dests.length} destination(s) read at ${result.sizes[0].size}, looked for at ${n - 1} other size(s)` +
     `${dests.length ? `: ${dests.slice(0, 12).map((d) => `"${d.text}"`).join(', ')}` : ' (no link or named button in the header or navigation: reachability was not tested)'}`);
-  lines.push(`suggested line: page-audit | ${result.findings} finding(s) | ${n} size${n === 1 ? '' : 's'} x ${result.scroll.length} scroll position(s) | rendered | ${jsonPath}`);
+  lines.push(`suggested line: page-audit | ${result.findings} finding(s) | ${n} size${n === 1 ? '' : 's'} x ${result.scroll.length} scroll position(s)${result.narrow ? ` + ${result.narrow.size} at text ${Math.round(result.narrow.text * 100)}%` : ''} | rendered | ${jsonPath}`);
   lines.push(`captures to read for the composition line: ${result.sizes.map((s) => s.captures[0]?.path).join(', ')}`);
   return lines.join('\n');
 }
 
 function parseArgs(argv) {
-  const o = { sizes: [[1440, 900], [390, 844]], dpr: 1, scroll: [0], settle: 500, name: 'page' };
+  const o = { sizes: [[1440, 900], [390, 844]], dpr: 1, scroll: [0], settle: 500, name: 'page', text: 1.3 };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     const v = () => { i += 1; if (i >= argv.length) throw new Error(`${a} needs a value`); return argv[i]; };
@@ -495,7 +667,10 @@ function parseArgs(argv) {
       if (o.scroll.some((n) => !Number.isFinite(n) || n < 0)) throw new Error('--scroll is y,y,y (pixels)');
     } else if (a === '--dpr') o.dpr = Number(v());
     else if (a === '--settle') o.settle = Number(v());
-    else if (a === '--name') o.name = v();
+    else if (a === '--text') {
+      o.text = Number(v());
+      if (!(o.text === 0 || (o.text >= 1 && o.text <= 3))) throw new Error('--text is a factor from 1 to 3 (1.3 = 130%), or 0 to skip the narrow reading');
+    } else if (a === '--name') o.name = v();
     else if (a === '--browser') o.executable = v();
     else if (a === '--before') o.before = v();
     else throw new Error(`unknown option ${a}`);
@@ -508,7 +683,7 @@ async function main(argv) {
   let options;
   try { options = parseArgs(argv); } catch (error) {
     process.stderr.write(`page-audit: ${error.message}\nusage: node page-audit.mjs (--url URL | --site FOLDER [--url /path]) --out DIR [--sizes 1440x900,390x844] ` +
-      '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH] [--before AUDIT.json]\n');
+      '[--scroll 0,150,300] [--dpr 1] [--name page] [--settle ms] [--browser PATH] [--text 1.3] [--before AUDIT.json]\n');
     return 2;
   }
   const before = options.before ? JSON.parse(fs.readFileSync(options.before, 'utf8')) : null;
