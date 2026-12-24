@@ -28,6 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { measureLayout } from './measure-layout.mjs';
+import { decodePng } from './sample-pixels.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -282,7 +283,52 @@ const KEYS = { Tab: [9, ''], Enter: [13, '\r'], Escape: [27, ''], ' ': [32, ' ']
   Backspace: [8, ''], Delete: [46, ''], ArrowLeft: [37, ''], ArrowUp: [38, ''], ArrowRight: [39, ''],
   ArrowDown: [40, ''], Home: [36, ''], End: [35, ''], PageUp: [33, ''], PageDown: [34, ''] };
 
-async function openPage(wsUrl) {
+// Is this capture made of repeated tiles (2.3.1)? When the browser hands over a picture smaller than the one asked for
+// (its window has not grown to the emulated size yet), Chrome fills the rest by repeating it from the top left. Then
+// everything past the first tile equals the picture one tile earlier, across, down or both. Returns the tile size or
+// null. What repeats must hold more than one plain line: an empty margin at both ends of a page is not a tile. A page
+// that really repeats itself to its last pixel looks the same, so this is a reason to capture again, not a verdict.
+export function tiled({ width, height, rgb }) {
+  const rows = new Int32Array(height);
+  const cols = new Int32Array(width);
+  for (let y = 0, i = 0; y < height; y += 1) {
+    let row = 0;
+    for (let x = 0; x < width; x += 1, i += 3) {
+      const pixel = (rgb[i] << 16) | (rgb[i + 1] << 8) | rgb[i + 2];
+      row = (Math.imul(row, 16777619) + pixel) | 0;
+      cols[x] = (Math.imul(cols[x], 16777619) + pixel) | 0;
+    }
+    rows[y] = row;
+  }
+  // the shortest shift that maps the lines onto themselves (the failure function of Knuth, Morris and Pratt)
+  const shift = (lines) => {
+    const n = lines.length;
+    const same = new Int32Array(n);
+    for (let i = 1, k = 0; i < n; i += 1) {
+      while (k && lines[i] !== lines[k]) k = same[k - 1];
+      if (lines[i] === lines[k]) k += 1;
+      same[i] = k;
+    }
+    const p = n - same[n - 1];
+    for (let i = p + 1; i < n; i += 1) if (lines[i] !== lines[p]) return p;
+    return n;
+  };
+  const tile = { width: shift(cols), height: shift(rows) };
+  return tile.width < width || tile.height < height ? tile : null;
+}
+
+// Take a picture, and take it again while it is made of tiles: six tries, waiting longer each time. A page that itself
+// repeats gives the same picture every time and keeps it.
+export async function untiled(take, { tries = 6, wait = 100 } = {}) {
+  let png = await take();
+  for (let i = 1; i < tries && tiled(decodePng(png)); i += 1) {
+    await sleep(wait * i);
+    png = await take();
+  }
+  return png;
+}
+
+export async function openPage(wsUrl) {
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let id = 0;
@@ -383,7 +429,8 @@ async function openPage(wsUrl) {
       await mouse('mouseWheel', viewport[0] / 2, viewport[1] / 2, { deltaX: dx, deltaY: dy });
       await sleep(100);
     },
-    async shot(file, { full = false } = {}) {
+    // `once`: one try, for a moment of a motion that cannot be taken again; the caller checks it with tiled()
+    async shot(file, { full = false, once = false } = {}) {
       let params = { format: 'png' };
       if (full) {
         const m = await send('Page.getLayoutMetrics');
@@ -392,9 +439,9 @@ async function openPage(wsUrl) {
         const width = Math.max(Math.ceil(size.width), viewport[0]);
         params = { ...params, captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } };
       }
-      const r = await send('Page.captureScreenshot', params);
+      const png = await untiled(async () => Buffer.from((await send('Page.captureScreenshot', params)).data, 'base64'), once ? { tries: 1 } : {});
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
+      fs.writeFileSync(file, png);
       return file;
     },
     state: (selector) => evaluate(`(() => { const all = [...document.querySelectorAll(${JSON.stringify(selector)})];

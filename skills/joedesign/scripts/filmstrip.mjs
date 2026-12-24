@@ -33,7 +33,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launch, openTarget } from './capture-cdp.mjs';
+import { launch, openTarget, tiled } from './capture-cdp.mjs';
+import { decodePng } from './sample-pixels.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -134,6 +135,7 @@ async function filmAt(url, options) {
   let samples = [];
   let stats = null;
   let readings = 0;
+  let tiles = [];
   // one run of the motion in a new page of the same browser; `record` keeps the shots
   const run = async (record) => {
     shots = [];
@@ -166,7 +168,7 @@ async function filmAt(url, options) {
         if (record && (i % shotEvery === 0 || i === steps - 1)) {
           const file = path.join(out, `${options.name}-${String(shots.length + 1).padStart(2, '0')}.png`);
           const at = Math.round(await page.evaluate('performance.now()'));
-          await page.shot(file);
+          await page.shot(file, { once: true });
           shots.push({ file, label: options.time ? `${at} ms` : `after ${options.swipe ? 'swipe' : 'notch'} ${i + 1}` });
         }
       }
@@ -184,7 +186,13 @@ async function filmAt(url, options) {
   };
   try {
     if (!options.cold) await run(false);
-    do { await run(true); stats = motionStats(samples); readings += 1; } while (stats.verdict === 'not observed' && !options.cold && readings < 3);
+    // a picture made of tiles (2.3.1, see tiled()) is looked for after the motion: the moment cannot be taken again
+    do {
+      await run(true);
+      stats = motionStats(samples);
+      readings += 1;
+      tiles = shots.filter((s) => tiled(decodePng(fs.readFileSync(s.file))));
+    } while ((stats.verdict === 'not observed' || tiles.length) && !options.cold && readings < 3);
     const sheetPage = await browser.page();
     try {
       const htmlFile = path.join(out, `${options.name}-sheet.html`);
@@ -202,7 +210,7 @@ async function filmAt(url, options) {
   const rel = (f) => path.relative(process.cwd(), f).split(path.sep).join('/');
   const result = { url: url.href, ...(options.site ? { site: options.site } : {}), rehearsed: !options.cold, readings, size: `${width}x${height}`, track: options.track,
     gesture: options.time ? { time_ms: options.time } : options.swipe ? { swipe_px: options.delta, swipes: options.notches, interval_ms: options.interval } : { wheel_px: options.delta, notches: options.notches, interval_ms: options.interval },
-    stats, sheet: rel(path.join(out, `${options.name}-sheet.png`)), shots: shots.map((s) => ({ path: rel(s.file), label: s.label })) };
+    stats, sheet: rel(path.join(out, `${options.name}-sheet.png`)), shots: shots.map((s) => ({ path: rel(s.file), label: s.label })), ...(tiles.length ? { tiled: tiles.map((s) => rel(s.file)) } : {}) };
   fs.writeFileSync(path.join(out, `${options.name}-frames.json`), `${JSON.stringify({ ...result, samples }, null, 1)}\n`);
   return result;
 }
@@ -247,6 +255,7 @@ async function main(argv) {
     `frame time median ${s.frame_time.median_ms} ms, p95 ${s.frame_time.p95_ms} ms` +
     `${s.starts_at_ms !== undefined && options.time ? `; starts at ${s.starts_at_ms} ms, ends at ${s.ends_at_ms} ms after navigation` : ''} -> ${s.verdict}\n` +
     `${s.verdict === 'not observed' ? `the browser drew no frame for ${s.frame_gaps.join(' + ')} ms of the motion while the page kept running, in ${r.readings} reading(s): this says nothing about the motion; run again on an idle machine or watch a real browser\n` : ''}` +
+    `${r.tiled ? `${r.tiled.length} picture(s) repeat their own top left part to the edge (${r.tiled.join(', ')}): unless the page looks so, the browser handed them over broken; run again\n` : ''}` +
     `look at ${r.sheet}, then write: motion watched ${options.name} | watched | ${r.size} x ${r.gesture.time_ms ? `${r.gesture.time_ms} ms` : `${options.swipe ? "swipe" : "wheel"} ${options.delta}px x ${options.notches}`} | rendered | ` +
     `seen: <how it moves> (sheet ${r.sheet}; moved on ${s.moved_on} of ${s.motion_frames} frames, largest step ${Math.round(s.largest_step_share * 100)}%, verdict ${s.verdict})\n`);
   return s.verdict === 'uneven' ? 1 : s.verdict === 'not observed' ? 3 : 0;
