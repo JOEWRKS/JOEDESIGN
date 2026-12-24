@@ -283,6 +283,9 @@ const KEYS = { Tab: [9, ''], Enter: [13, '\r'], Escape: [27, ''], ' ': [32, ' ']
   Backspace: [8, ''], Delete: [46, ''], ArrowLeft: [37, ''], ArrowUp: [38, ''], ArrowRight: [39, ''],
   ArrowDown: [40, ''], Home: [36, ''], End: [35, ''], PageUp: [33, ''], PageDown: [34, ''] };
 
+// Past this many device pixels a side Chrome always repeats the picture's start (measured at density 1 and 2, 2.3.1)
+const LONGEST = 16384;
+
 // Is this capture made of repeated tiles (2.3.1)? When the browser hands over a picture smaller than the one asked for
 // (its window has not grown to the emulated size yet), Chrome fills the rest by repeating it from the top left. Then
 // everything past the first tile equals the picture one tile earlier, across, down or both. Returns the tile size or
@@ -435,8 +438,9 @@ export async function openPage(wsUrl) {
       if (full) {
         const m = await send('Page.getLayoutMetrics');
         const size = m.cssContentSize || m.contentSize;
-        const height = Math.min(Math.max(Math.ceil(size.height), viewport[1]), 16000);
-        const width = Math.max(Math.ceil(size.width), viewport[0]);
+        const whole = [Math.max(Math.ceil(size.width), viewport[0]), Math.max(Math.ceil(size.height), viewport[1])];
+        const [width, height] = whole.map((v) => Math.min(v, Math.floor(LONGEST / scale)));
+        if (width < whole[0] || height < whole[1]) process.stderr.write(`capture: ${path.basename(file)} shows ${width}x${height} of a ${whole.join('x')} page (a picture holds ${LONGEST} device pixels a side)\n`);
         params = { ...params, captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } };
       }
       const png = await untiled(async () => Buffer.from((await send('Page.captureScreenshot', params)).data, 'base64'), once ? { tries: 1 } : {});

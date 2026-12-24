@@ -68,6 +68,33 @@ test('a page that really repeats keeps its picture after a few tries', async () 
   assert.equal(n, 6);
 });
 
+test('a page longer than a picture can hold is cut there, by density, and the cut is said', async () => {
+  const real = globalThis.WebSocket, write = process.stderr.write;
+  const clips = [], said = [];
+  let size = { width: 390, height: 20000 };
+  globalThis.WebSocket = class {
+    constructor() { setTimeout(() => this.onopen(), 0); }
+    send(text) {
+      const { id, method, params } = JSON.parse(text);
+      let result = {};
+      if (method === 'Page.getLayoutMetrics') result = { cssContentSize: size };
+      if (method === 'Page.captureScreenshot') { clips.push(params.clip.height); result = { data: png(image(page)).toString('base64') }; }
+      setTimeout(() => this.onmessage({ data: JSON.stringify({ id, result }) }), 0);
+    }
+    close() {}
+  };
+  try {
+    const p = await openPage('ws://127.0.0.1:1/none');
+    process.stderr.write = (t) => { said.push(t); return true; };
+    for (const dpr of [1, 2, 3]) { await p.setup({ width: 390, height: 800, dpr }); await p.shot(join(tmp, 'long.png'), { full: true }); }
+    size = { width: 390, height: 5000 };
+    await p.setup({ width: 390, height: 800, dpr: 2 }); await p.shot(join(tmp, 'long.png'), { full: true });
+  } finally { globalThis.WebSocket = real; process.stderr.write = write; }
+  assert.deepEqual(clips, [16384, 8192, 5461, 5000]);
+  assert.equal(said.length, 3);
+  assert.match(said[1], /long\.png shows 390x8192 of a 390x20000 page/);
+});
+
 test('page.shot writes the whole picture, and once only when asked for one try', async () => {
   const real = globalThis.WebSocket;
   let shots = 0;
