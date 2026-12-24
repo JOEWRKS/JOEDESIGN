@@ -4,7 +4,7 @@
 
 - 지시: 사용자 "고치기"(2026-12-24, 2.3.1 PR로 올리기). 브랜치 `claude/tiled-capture`.
 - 변경: capture-cdp `tiled()`·`untiled()`, filmstrip의 회차 재촬영. 시험 `tests/tiled-capture-231.tests.mjs` 6건, 그림 한 변 16,384픽셀 한계. 기록은 CHANGELOG 2.3.1.
-- 남은 것: 병합·태그·Release·개인 설치는 사용자 승인 뒤에 한다.
+- 게시: 사용자 "마저 게시"(2026-12-24). 태그 v2.3.1·Release·개인 설치(evals/v2.3.1-release-20261224/).
 
 ## T052 2.3.0: 검사 세 가지 (2026-12-23)
 
