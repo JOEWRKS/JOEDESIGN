@@ -7,6 +7,7 @@
 | 설치 단위 | `skills/joedesign/` 전체 |
 | 스킬 ID·실행 요청 | `joedesign` · `$joedesign` |
 | 버전 원본 | [VERSION](../skills/joedesign/VERSION) |
+| 2.4.0 변경 경계 | 움직임 라이브러리를 효과 도감으로 이름 변경(`references/motion-library.md` → `references/effect-catalog.md`), 화면 전환 코드 `transitions.js`·`transitions.css`, 글꼴 안내 `references/typefaces.md`, 안내 문구. 명령·옵션·보고 규칙은 그대로 |
 | 2.3.1 변경 경계 | 캡처가 깨지면(화면 조각이 반복되면) 다시 찍음. 명령·옵션·보고 규칙은 그대로. 캡처 한 장에 약 0.1초(1440x900)가 더 걸리고, 큰 그림은 더 걸림 |
 | 2.3.0 변경 경계 | page-audit의 여러 화면 폭과 배치 경계 읽기(`--widths`), 한글 낱말 끊김과 320x640·글자 130% 읽기(`--text`, 지적 수와 종료 코드에 포함), 새 스크립트 `side-by-side.mjs`(판정 없음), 안내 문구 세 곳 |
 | 2.2.0 변경 경계 | 움직임 라이브러리 `references/motion-library.md`·`assets/motion/`(새 폴더), report-check P5(JOEFLOW 위임 표)·R17(사라진 내용은 `local repair` 아님), page-audit `moved` 줄의 `N no longer shown`, 다른 스크립트가 불러올 때 실행되지 않게 함 |
@@ -40,7 +41,7 @@ python -B <설치폴더>/scripts/harness_cli.py doctor
 
 | 항목 | 확인·준비 기준 |
 |---|---|
-| `version` | `2.3.1` 및 실제 운영지침 경로 확인 |
+| `version` | `2.4.0` 및 실제 운영지침 경로 확인 |
 | `doctor` | 발견 경로·누락된 전문 스킬 확인. 준비 부족 시 종료코드 2는 정상 진단 결과 |
 | 기본 전문 검수 | `impeccable`, `ui-ux-pro-max`, `web-design-guidelines` 필요 |
 | 추가 전문 검수 | 모션·React 성능 검수에 해당 전문 스킬 준비 |
@@ -79,7 +80,7 @@ Git 저장소 갱신과 설치 폴더 갱신은 별도 절차.
 - 구형 두 패키지 이전: 별도 공개 진입점 `joedesign-harness` 정리 필요.
   현재 운영은 내부 하네스를 포함한 `joedesign` 하나로 통합.
 - 이미 이전한 설치: 과거 이전 작업의 재실행 불필요.
-- 버전 고정: `git pull --ff-only`는 `main` 브랜치 복제본 전제이며 최신 `main`으로 이동. 특정 버전·detached 복제본은 `git fetch --tags; git checkout v2.3.1`.
+- 버전 고정: `git pull --ff-only`는 `main` 브랜치 복제본 전제이며 최신 `main`으로 이동. 특정 버전·detached 복제본은 `git fetch --tags; git checkout v2.4.0`.
 
 ### 백업과 해시 비교
 

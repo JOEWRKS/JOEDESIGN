@@ -1,12 +1,13 @@
 # JOEDESIGN repository
 
-## T054 미게시: 효과 도감, 화면 전환, 글꼴의 다양성 (2026-12-25)
+## T054 2.4.0: 효과 도감, 화면 전환, 글꼴의 다양성 (2026-12-25, 현재)
 
-- 지시: 사용자 "ㅇㅇ 넣어"(2026-12-25). 브랜치 `claude/effect-catalog`, 로컬 커밋. 게시는 견본을 보고 정함.
-- 변경: 움직임 라이브러리를 효과 도감(`references/effect-catalog.md`)으로 이름 변경, 세 갈래 분류, `transitions.js`·`transitions.css`·`gallery-transitions.html`, `references/typefaces.md`. 시험 `tests/screen-changes.tests.mjs`. 기록은 CHANGELOG 미게시 항목.
-- 남은 것: 사용자 판정, 게시·설치, 안내의 행동 시험, Safari·Firefox·실제 휴대전화.
+- 지시: 사용자 "ㅇㅇ 넣어"(2026-12-25). 브랜치 `claude/effect-catalog`, 견본을 본 뒤 "아주 좋은데 2, 4, 7번이 … 반짝"을 고침.
+- 변경: 움직임 라이브러리를 효과 도감(`references/effect-catalog.md`)으로 이름 변경, 세 갈래 분류, `transitions.js`·`transitions.css`·`gallery-transitions.html`, `references/typefaces.md`. 시험 `tests/screen-changes.tests.mjs`. 기록은 CHANGELOG 2.4.0.
+- 게시: 사용자 "게시 설치하고"(2026-12-25). 태그 v2.4.0·Release·개인 설치(evals/v2.4.0-release-20261225/).
+- 남은 것: 화면 전환·글꼴 안내의 행동 시험과 효과의 세기, Safari·Firefox·실제 휴대전화.
 
-## T053 2.3.1: 깨진 캡처 다시 찍기 (2026-12-24, 현재)
+## T053 2.3.1: 깨진 캡처 다시 찍기 (2026-12-24)
 
 - 지시: 사용자 "고치기"(2026-12-24, 2.3.1 PR로 올리기). 브랜치 `claude/tiled-capture`.
 - 변경: capture-cdp `tiled()`·`untiled()`, filmstrip의 회차 재촬영. 시험 `tests/tiled-capture-231.tests.mjs` 6건, 그림 한 변 16,384픽셀 한계. 기록은 CHANGELOG 2.3.1.
