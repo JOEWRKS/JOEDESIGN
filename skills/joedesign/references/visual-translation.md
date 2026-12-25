@@ -26,7 +26,8 @@ Possible concerns, not a form to fill every time:
   crop and negative space. Establish focal/support/decorative role and intentional
   text-image dominance. Preserve informative content and asset authorization.
 - Typography: family/available weight, measure, wrapping, line height and contrast
-  between roles. A still cannot establish an unavailable font or exact token.
+  between roles. Value variety in typefaces: no stock sans in titles by habit
+  ([typefaces](typefaces.md)). A still cannot establish an unavailable font or exact token.
 - Space and rhythm: which groups a gap separates, repeated roles, local density,
   exceptions and the transition between adjacent image/reading sections.
 - Composition: Product-priority entry point and next destinations, relative

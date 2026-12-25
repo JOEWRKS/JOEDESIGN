@@ -1,5 +1,5 @@
-// JOEDESIGN motion library. No dependencies. Copy only the functions a page uses.
-// Choosing, values and limits: references/motion-library.md
+// JOEDESIGN effect catalog. No dependencies. Copy only the functions a page uses.
+// Choosing, values and limits: references/effect-catalog.md
 // Every function returns a stop function (or a controller with stop) and, under
 // prefers-reduced-motion, leaves the content in its final readable state.
 

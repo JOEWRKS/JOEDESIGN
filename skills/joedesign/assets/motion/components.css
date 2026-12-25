@@ -1,4 +1,4 @@
-/* JOEDESIGN motion library: component layer. Use with motion.css (tokens). Colours come from
+/* JOEDESIGN effect catalog: component layer. Use with motion.css (tokens). Colours come from
    --jc-ink, --jc-on (chosen), --jc-ground and --jc-bad; set them to the page's own roles. */
 @property --jc-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --jc-r { syntax: "<length>"; inherits: true; initial-value: 0px; }

@@ -1,4 +1,4 @@
-/* JOEDESIGN motion library: scene layer. Use with motion.css (tokens, .jm-pin). */
+/* JOEDESIGN effect catalog: scene layer. Use with motion.css (tokens, .jm-pin). */
 
 /* timeScene(): a part reads its own 0-1 as --k, the whole as --t. Example: opacity: var(--k) */
 

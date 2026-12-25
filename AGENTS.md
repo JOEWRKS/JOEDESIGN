@@ -1,5 +1,11 @@
 # JOEDESIGN repository
 
+## T054 미게시: 효과 도감, 화면 전환, 글꼴의 다양성 (2026-12-25)
+
+- 지시: 사용자 "ㅇㅇ 넣어"(2026-12-25). 브랜치 `claude/effect-catalog`, 로컬 커밋. 게시는 견본을 보고 정함.
+- 변경: 움직임 라이브러리를 효과 도감(`references/effect-catalog.md`)으로 이름 변경, 세 갈래 분류, `transitions.js`·`transitions.css`·`gallery-transitions.html`, `references/typefaces.md`. 시험 `tests/screen-changes.tests.mjs`. 기록은 CHANGELOG 미게시 항목.
+- 남은 것: 사용자 판정, 게시·설치, 안내의 행동 시험, Safari·Firefox·실제 휴대전화.
+
 ## T053 2.3.1: 깨진 캡처 다시 찍기 (2026-12-24, 현재)
 
 - 지시: 사용자 "고치기"(2026-12-24, 2.3.1 PR로 올리기). 브랜치 `claude/tiled-capture`.

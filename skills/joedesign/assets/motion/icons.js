@@ -1,4 +1,4 @@
-// JOEDESIGN motion library, icon layer: 23 small answers an icon can give.
+// JOEDESIGN effect catalog, icon layer: 23 small answers an icon can give.
 // An icon moves once, when something happens. It loops only while something is going on.
 // Any icon set works: give the parts the same data-p names as in DRAWINGS. Needs icons.css and motion.js.
 import { reduced, springEasing, SPRINGS } from './motion.js';

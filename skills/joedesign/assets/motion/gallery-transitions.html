@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>효과 도감 · 화면 전환</title>
+<link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="transitions.css">
+<style>
+  :root { --ground: #dfe5e1; --ink: #10201b; --clay: #ec5630; --blue: #2038c8; --sun: #f3bf2f; --paper: #f5f8f6; --jc-ground: var(--paper); --jt-ground: var(--ink); }
+  :root.is-slow { --dur-panel: 1300ms; --dur-scene: 2200ms; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 500 17px/1.55 Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all; }
+  h1, h2, h3, p, ol { margin: 0; padding: 0; } ol { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; padding: 20px clamp(20px, 4vw, 64px); background: var(--ink); color: var(--paper); }
+  .nav b { font-size: 20px; margin-right: auto; } .nav a { color: inherit; text-decoration: none; } .nav a[aria-current] { border-bottom: 3px solid var(--clay); }
+  main { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: clamp(32px, 5vw, 88px); padding: 40px clamp(20px, 4vw, 64px) 80px; align-items: start; }
+  .left { position: sticky; top: 24px; }
+  .stage { position: relative; height: min(640px, calc(100vh - 160px)); min-height: 460px; overflow: clip; background: var(--clay); }
+  .screen { position: absolute; inset: 0; padding: 28px; display: flex; flex-direction: column; } .screen[hidden] { display: none; }
+  .one { background: var(--clay); } .two { background: var(--blue); color: #fff; }
+  .screen h2 { font-size: 46px; line-height: 1.04; letter-spacing: -0.04em; font-weight: 800; }
+  .one .thumb { width: 128px; margin-top: auto; } .one .thumb img { width: 100%; }
+  .two img { width: 78%; margin: auto auto 0; } .screen img { display: block; }
+  .plus { position: absolute; right: 24px; bottom: 24px; width: 68px; height: 68px; background: var(--ink); color: var(--paper); font-size: 34px; text-align: center; }
+  .memo { position: absolute; inset: auto 24px 24px 24px; height: 300px; background: var(--ink); color: var(--paper); padding: 28px; } .memo[hidden] { display: none; } .memo h3 { font-size: 30px; line-height: 1.15; margin-bottom: 10px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; font-weight: 700; } .tools label { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 32px; } .tools input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
+  h1 { font-size: clamp(34px, 4.6vw, 68px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 800; max-width: 11em; } .lead { margin: 18px 0 32px; max-width: 36em; }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; border-top: 2px solid var(--ink); }
+  .list li { border-bottom: 2px solid var(--ink); } .list button { width: 100%; padding: 16px 0 18px; display: grid; gap: 2px; }
+  .list b { font-size: 23px; line-height: 1.25; letter-spacing: -0.02em; } .list code { font: 600 14px/1.4 Consolas, monospace; } .list button:hover b, .list [aria-current] b { color: var(--blue); }
+  .jc-sheet { color: var(--ink); padding: 0 28px 28px; } .jc-sheet h3 { font-size: 28px; line-height: 1.2; margin-bottom: 8px; } .btn { background: var(--ink); color: var(--paper); padding: 13px 22px; font-weight: 700; margin-top: 20px; }
+  .is-wide main { grid-template-columns: 1fr; } .is-wide .left { position: static; } .is-wide .stage { height: 74vh; } .is-wide .screen h2 { font-size: clamp(46px, 9vw, 150px); } .is-wide .two img { width: auto; height: 46vh; }
+  .is-wide .list { grid-template-columns: repeat(4, minmax(0, 1fr)); } .is-wide .head { display: none; } .is-wide .list p { display: none; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; gap: 28px; padding-top: 20px; } .left { top: 0; z-index: 2; background: var(--ground); padding-bottom: 12px; } .stage { height: 46vh; min-height: 330px; max-width: 420px; } .screen h2 { font-size: 34px; } .one .thumb { width: 84px; } .two img { width: 46%; } .memo { height: 220px; } .is-wide .stage { max-width: none; } }
+  @media (max-width: 620px) { .list, .is-wide .list { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="효과 도감"><b>효과 도감</b><a href="gallery.html">메인 인터랙션</a><a href="gallery-scenes.html">메인 · 장면</a><a href="gallery-parts.html">에셋 인터랙션</a><a href="gallery-transitions.html" aria-current="page">화면 전환</a></nav>
+<main>
+<div class="left"><div class="stage" id="stage">
+<section class="screen one" id="one"><h2>오늘 꺼낸 그릇</h2><div class="thumb"><img data-pot alt="달항아리"></div><button class="plus" id="plus" aria-label="메모 열기">+</button><div class="memo" id="memo" hidden><h3>이 그릇 메모</h3><p>어깨에 재가 앉아 초록빛이 돕니다.</p></div></section>
+<section class="screen two" id="two" hidden><h2>달항아리</h2><img data-pot alt="달항아리"></section>
+</div>
+<div class="tools"><label><input type="checkbox" id="slow">천천히 보기</label><label><input type="checkbox" id="wide">넓게 보기</label></div></div>
+<div><div class="head"><h1>같은 두 화면을 열두 가지로 넘깁니다</h1><p class="lead">이름을 누르면 넘어가고, 다시 누르면 같은 방법으로 되돌아옵니다. 넘어가는 중에 다른 것을 눌러도 됩니다.</p></div><ol class="list" id="list"></ol></div>
+</main>
+<dialog class="jc-sheet" id="sheet" aria-labelledby="sh"><button class="jc-grip" aria-label="닫기"></button><h3 id="sh">어디서 받을까요?</h3><p>가마에서 받으면 식은 그릇을 직접 꺼내 볼 수 있습니다.</p><button class="btn" data-close>가마에서 받기</button></dialog>
+<script type="module">
+import { morph } from './motion.js';
+import { sheet } from './components.js';
+import { changeScreen } from './transitions.js';
+const $ = (s) => document.querySelector(s), one = $('#one'), two = $('#two'), stage = $('#stage'), memo = $('#memo'), plus = $('#plus');
+document.querySelectorAll('[data-pot]').forEach((e) => { e.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 0 400 440"><rect width="400" height="440" fill="#f3bf2f"/><path d="M150 70h100v26c70 26 104 82 104 144 0 74-58 124-154 124S46 314 46 240c0-62 34-118 104-144z" fill="#f5f8f6"/></svg>'); });
+const ROWS = [
+  ['fade', '페이드', '이야기가 끊기고 새로 시작할 때'],
+  ['slide', '슬라이드', '잠깐 덮었다가 돌아올 화면을 열 때'],
+  ['push', '푸시', '다음 단계로 나아가고 되돌아올 때'],
+  ['zoom', '줌', '큰 것에서 그 안으로 들어갈 때'],
+  ['dissolve', '디졸브', '같은 자리에서 내용만 바뀔 때'],
+  ['wipe', '와이프', '전과 후, 낮과 밤처럼 맞바뀔 때'],
+  ['reveal', '원형 리빌', '누른 곳에서 새 분위기가 퍼질 때'],
+  ['flip', '플립', '같은 것의 앞면과 뒷면일 때'],
+  ['cube', '큐브', '나란한 몇 개를 돌려 볼 때'],
+  ['morph()', '공유 요소', '고른 그림이 다음 화면의 주인공일 때'],
+  ['sheet()', '바텀 시트', '지금 화면에 두고 잠깐 고를 때'],
+  ['expandDialog()', '모프', '버튼이나 카드가 그대로 창이 될 때'],
+];
+$('#list').innerHTML = ROWS.map(([k, ko, when], i) => `<li><button data-k="${k}"><b>${String(i + 1).padStart(2, '0')} ${ko}</b><code>${k}</code><p>${when}</p></button></li>`).join('');
+const go = (next) => { one.hidden = next; two.hidden = !next; };
+const memoTo = (open) => { memo.hidden = !open; plus.hidden = open; };
+const bottom = sheet($('#sheet'));
+let at = false, note = false; // where the last press was heading
+const memoToggle = () => { note = !note; const open = note; return morph(() => memoTo(open), { from: [open ? plus : memo], to: () => [open ? memo : plus], kind: open ? 'open' : 'close' }); };
+plus.onclick = memoToggle; memo.onclick = memoToggle;
+$('#list').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#list [aria-current]')?.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true');
+  const k = b.dataset.k;
+  if (k === 'sheet()') { bottom.open(); return; }
+  if (k === 'expandDialog()') { if (at) { at = false; go(false); } memoToggle(); return; }
+  if (note) { note = false; memoTo(false); }
+  const next = at = !at, small = one.querySelector('img'), big = two.querySelector('img');
+  if (k === 'morph()') morph(() => go(next), { from: [next ? small : big], to: () => [next ? big : small] });
+  else changeScreen(k, () => go(next), { stage, back: !next, at: plus });
+};
+$('#slow').onchange = (e) => document.documentElement.classList.toggle('is-slow', e.target.checked);
+$('#wide').onchange = (e) => document.documentElement.classList.toggle('is-wide', e.target.checked);
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>

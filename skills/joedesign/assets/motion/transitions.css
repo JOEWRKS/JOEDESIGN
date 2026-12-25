@@ -1,0 +1,81 @@
+/* JOEDESIGN effect catalog: screen changes. Use with motion.css (tokens) and transitions.js.
+   --jt-ground is what shows between or behind the two screens (fade, zoom, flip, cube). */
+html[data-jt] { --jt-dur: var(--dur-scene); --jt-ease: var(--ease-travel); --jt-old: none; --jt-new: none; --jt-eye: calc(var(--jt-w) * 2.4); }
+/* only the stage is a picture; the rest of the page stays live, so a new press wins at once */
+html[data-jt] { view-transition-name: none; }
+html[data-jt]::view-transition { pointer-events: none; }
+html[data-jt]::view-transition-group(jt-stage) { overflow: clip; background: var(--jt-ground, transparent); animation-duration: var(--jt-dur); }
+html[data-jt]::view-transition-old(jt-stage), html[data-jt]::view-transition-new(jt-stage) {
+  animation: none var(--jt-dur) var(--jt-ease) both; mix-blend-mode: normal; backface-visibility: hidden;
+}
+html[data-jt]::view-transition-old(jt-stage) { animation-name: var(--jt-old); }
+html[data-jt]::view-transition-new(jt-stage) { animation-name: var(--jt-new); }
+/* going back, the screen that leaves lies on top and uncovers the one below */
+html[data-jt-back]:is([data-jt="slide"], [data-jt="reveal"])::view-transition-old(jt-stage),
+html[data-jt="zoom"]:not([data-jt-back])::view-transition-old(jt-stage) { z-index: 1; }
+
+/* fade: out to the ground, then in */
+html[data-jt="fade"] { --jt-ease: linear; --jt-old: jt-fade-out; --jt-new: jt-fade-in; }
+@keyframes jt-fade-out { 45%, 100% { opacity: 0; } }
+@keyframes jt-fade-in { 0%, 45% { opacity: 0; } }
+
+/* dissolve: one shows through the other, no gap */
+html[data-jt="dissolve"] { --jt-dur: var(--dur-panel); --jt-ease: linear; --jt-new: jt-dissolve; }
+@keyframes jt-dissolve { from { opacity: 0; } }
+
+/* slide: the new screen covers the old one, which stays and dims */
+html[data-jt="slide"] { --jt-ease: var(--ease-arrive); --jt-old: jt-dim; --jt-new: jt-from-right; }
+html[data-jt="slide"][data-jt-back] { --jt-ease: var(--ease-travel); --jt-old: jt-to-right; --jt-new: jt-undim; }
+/* push: the new screen shoves the old one out; both move */
+html[data-jt="push"] { --jt-old: jt-to-left; --jt-new: jt-from-right; }
+html[data-jt="push"][data-jt-back] { --jt-old: jt-to-right; --jt-new: jt-from-left; }
+@keyframes jt-from-right { from { transform: translateX(100%); } }
+@keyframes jt-from-left { from { transform: translateX(-100%); } }
+@keyframes jt-to-right { to { transform: translateX(100%); } }
+@keyframes jt-to-left { to { transform: translateX(-100%); } }
+@keyframes jt-dim { to { filter: brightness(0.72); } }
+@keyframes jt-undim { from { filter: brightness(0.72); } }
+
+/* zoom: the outer screen passes the eye and thins out, the inner one stays solid behind it */
+html[data-jt="zoom"] { --jt-old: jt-pass; --jt-new: jt-come; }
+html[data-jt="zoom"][data-jt-back] { --jt-old: jt-sink; --jt-new: jt-return; }
+@keyframes jt-pass { to { transform: scale(1.7); opacity: 0; } }
+@keyframes jt-come { from { transform: scale(0.72); } }
+@keyframes jt-sink { to { transform: scale(0.72); } }
+@keyframes jt-return { from { transform: scale(1.7); opacity: 0; } }
+
+/* wipe: an edge crosses the screen; neither screen moves */
+html[data-jt="wipe"] { --jt-new: jt-wipe; }
+html[data-jt="wipe"][data-jt-back] { --jt-new: jt-wipe-back; }
+@keyframes jt-wipe { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes jt-wipe-back { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* reveal: a circle opens from the press, and closes back into it */
+html[data-jt="reveal"] { --jt-new: jt-open; }
+html[data-jt="reveal"][data-jt-back] { --jt-old: jt-close; --jt-new: none; }
+@keyframes jt-open { from { clip-path: circle(0 at var(--jt-x) var(--jt-y)); } to { clip-path: circle(var(--jt-r) at var(--jt-x) var(--jt-y)); } }
+@keyframes jt-close { from { clip-path: circle(var(--jt-r) at var(--jt-x) var(--jt-y)); } to { clip-path: circle(0 at var(--jt-x) var(--jt-y)); } }
+
+/* flip: two sides of one card */
+html[data-jt="flip"], html[data-jt="cube"] { --jt-dur: calc(var(--dur-scene) * 1.3); --jt-turn: 1; }
+html[data-jt-back]:is([data-jt="flip"], [data-jt="cube"]) { --jt-turn: -1; }
+html[data-jt="flip"] { --jt-old: jt-flip-out; --jt-new: jt-flip-in; }
+@keyframes jt-flip-out {
+  from { transform: perspective(var(--jt-eye)) rotateY(0deg); animation-timing-function: var(--ease-leave); }
+  50%, to { transform: perspective(var(--jt-eye)) rotateY(calc(var(--jt-turn) * -90deg)); }
+}
+@keyframes jt-flip-in {
+  from, 50% { transform: perspective(var(--jt-eye)) rotateY(calc(var(--jt-turn) * 90deg)); animation-timing-function: var(--ease-arrive); }
+  to { transform: perspective(var(--jt-eye)) rotateY(0deg); }
+}
+
+/* cube: two neighbouring faces of one block */
+html[data-jt="cube"] { --jt-old: jt-cube-out; --jt-new: jt-cube-in; --jt-half: calc(var(--jt-w) / 2); }
+@keyframes jt-cube-out {
+  from { transform: perspective(var(--jt-eye)) translateZ(calc(var(--jt-half) * -1)) rotateY(0deg) translateZ(var(--jt-half)); }
+  to { transform: perspective(var(--jt-eye)) translateZ(calc(var(--jt-half) * -1)) rotateY(calc(var(--jt-turn) * -90deg)) translateZ(var(--jt-half)); }
+}
+@keyframes jt-cube-in {
+  from { transform: perspective(var(--jt-eye)) translateZ(calc(var(--jt-half) * -1)) rotateY(calc(var(--jt-turn) * 90deg)) translateZ(var(--jt-half)); }
+  to { transform: perspective(var(--jt-eye)) translateZ(calc(var(--jt-half) * -1)) rotateY(0deg) translateZ(var(--jt-half)); }
+}

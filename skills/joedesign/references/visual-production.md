@@ -37,7 +37,8 @@ For an image/motion-led experience, pair actual source frames with the proposed 
   position/scale/crop/opacity through those beats; how copy enters/exits; interruption,
   reversal and reduced-motion alternatives. Inspect the sequence, not just endpoints.
   Choose the piece and its easing by the moment it serves from the
-  [motion library](motion-library.md), which also has working code.
+  [effect catalog](effect-catalog.md), which also has working code. Decide how each
+  screen gives way to the next too, not only what moves inside one.
 
 Use normalized bounds or sketches where useful. Label measurements, estimates and
 proposals honestly. Do not invent source easing/duration from a still. A video segment
@@ -69,7 +70,8 @@ of visual adequacy. Conversely, do not reject a good simple vector solely for si
 
 ## Make the key scene and its transition before broad expansion
 
-Use real headline/body lengths and intended fonts/assets. Compose the whole viewport,
+Use real headline/body lengths and intended fonts/assets; the display face is chosen, not
+inherited ([typefaces](typefaces.md)). Compose the whole viewport,
 including the next reading/interaction destination. Determine the focal dominance,
 crop, type hierarchy and spacing together. A large heading next to an object is a
 possible composition, not a default solution for every editorial or scientific site.

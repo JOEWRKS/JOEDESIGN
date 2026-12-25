@@ -1,5 +1,5 @@
 // node --test tests/motion-parts.tests.mjs
-// Icon and component layers of the motion library, driven with real input on their gallery page.
+// Icon and component layers of the effect catalog, driven with real input on their gallery page.
 // JOEDESIGN_MOTION_SHOTS=<dir> also keeps pictures of the states.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ before(async () => { parts = await start('gallery-parts'); });
 after(finish);
 
 test('every exported piece is in the guide', () => {
-  const guide = readFileSync(new URL('../skills/joedesign/references/motion-library.md', import.meta.url), 'utf8');
+  const guide = readFileSync(new URL('../skills/joedesign/references/effect-catalog.md', import.meta.url), 'utf8');
   for (const f of ['icons', 'components', 'scenes']) for (const [, n] of readFileSync(join(dir, `${f}.js`), 'utf8').matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)) assert.match(guide, new RegExp(`\`${n}[\`(]`), `${n} is not in the guide`);
   for (const [, k] of readFileSync(join(dir, 'icons.js'), 'utf8').split('export const ICON_KIND')[0].matchAll(/^  '?([a-z-]+)'?: [`']</gm)) assert.ok(guide.includes(`\`${k}\``), `icon ${k} is not in the guide`);
 });

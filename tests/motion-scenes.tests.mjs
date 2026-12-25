@@ -1,5 +1,5 @@
 // node --test tests/motion-scenes.tests.mjs
-// Scene layer of the motion library, driven with real input on its gallery page.
+// Scene layer of the effect catalog, driven with real input on its gallery page.
 // JOEDESIGN_MOTION_SHOTS=<dir> also keeps pictures of the states.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';

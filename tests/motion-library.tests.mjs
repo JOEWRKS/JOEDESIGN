@@ -1,5 +1,5 @@
 // node --test tests/motion-library.tests.mjs
-// The motion library is driven with real input on its own gallery page: what ships is what is tested.
+// The effect catalog is driven with real input on its own gallery page: what ships is what is tested.
 // JOEDESIGN_MOTION_SHOTS=<dir> also keeps pictures of the states.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ after(async () => { if (!exe) return; page?.close(); await browser?.close(); awa
 
 test('every function the guide names is exported, and every exported one is in the guide', () => {
   const names = [...read('../skills/joedesign/assets/motion/motion.js').matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]);
-  const guide = read('../skills/joedesign/references/motion-library.md');
+  const guide = read('../skills/joedesign/references/effect-catalog.md');
   for (const n of names) assert.match(guide, new RegExp(`\`${n}[\`(]`), `${n} is not in the guide`);
   const tokens = [...read('../skills/joedesign/assets/motion/motion.css').matchAll(/^\s+(--(?:ease|dur)-[\w-]+):/gm)].map((m) => m[1]);
   assert.ok(tokens.length >= 10);

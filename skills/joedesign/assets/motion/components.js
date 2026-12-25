@@ -1,4 +1,4 @@
-// JOEDESIGN motion library, component layer: how ordinary controls answer.
+// JOEDESIGN effect catalog, component layer: how ordinary controls answer.
 // Press, switch, checkbox and radio are CSS only (components.css). Needs motion.js.
 import { SPRINGS, clamp, css, dragging, ms, rearrange, reduced, resist, spring, springEasing } from './motion.js';
 

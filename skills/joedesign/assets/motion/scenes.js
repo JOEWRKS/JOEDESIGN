@@ -1,4 +1,4 @@
-// JOEDESIGN motion library, scene layer: seven showpieces that let the visitor drive something.
+// JOEDESIGN effect catalog, scene layer: seven showpieces that let the visitor drive something.
 // Pick at most one for a page. The pictures are yours; these only move them. Needs scenes.css and motion.js.
 import { SPRINGS, clamp, css, ms, onceVisible, reduced, scrub, spring } from './motion.js';
 
