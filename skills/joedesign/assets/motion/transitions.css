@@ -6,7 +6,8 @@ html[data-jt] { view-transition-name: none; }
 html[data-jt]::view-transition { pointer-events: none; }
 html[data-jt]::view-transition-group(jt-stage) { overflow: clip; background: var(--jt-ground, transparent); animation-duration: var(--jt-dur); }
 html[data-jt]::view-transition-old(jt-stage), html[data-jt]::view-transition-new(jt-stage) {
-  animation: none var(--jt-dur) var(--jt-ease) both; mix-blend-mode: normal; backface-visibility: hidden;
+  /* the end state must hold until the pictures are taken down; "none ... both" would read none as the fill */
+  animation: var(--jt-dur) var(--jt-ease) both; mix-blend-mode: normal; backface-visibility: hidden;
 }
 html[data-jt]::view-transition-old(jt-stage) { animation-name: var(--jt-old); }
 html[data-jt]::view-transition-new(jt-stage) { animation-name: var(--jt-new); }

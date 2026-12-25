@@ -69,6 +69,19 @@ test('zoom never goes dark: the inner screen is solid all the way', needs, async
   assert.deepEqual([a.new.o, a.old.z, b.old.o], [1, '1', 1]);
 });
 
+test('the screen that left stays gone until the pictures are taken down (no flash of it at the end)', needs, async () => {
+  // both screens have ended, the group is held: this is the frame between the last movement and the clean-up
+  const ended = () => page.evaluate(`(() => { document.getAnimations().forEach((a) => (/-(old|new)\\(jt-stage/.test(a.effect.pseudoElement ?? '') ? a.finish() : a.pause()));
+    const c = getComputedStyle(document.documentElement, '::view-transition-old(jt-stage)'); return { t: c.transform, o: +c.opacity, clip: c.clipPath, fill: c.animationFillMode }; })()`);
+  for (const n of ['slide', 'zoom', 'reveal']) for (const back of [false, true]) {
+    await tap(page, `#list [data-k="${n}"]`); await hold(0.5); const e = await ended(); await play(); await settle();
+    assert.equal(e.fill, 'both', n);
+    if (n === 'slide' && back) assert.notEqual(e.t, 'none', JSON.stringify(e));
+    if (n === 'zoom' && !back) assert.equal(e.o, 0, JSON.stringify(e));
+    if (n === 'reveal' && back) assert.match(e.clip, /^circle\(0px/, JSON.stringify(e));
+  }
+});
+
 test('a new press wins at once: the last one decides and nothing is left over', needs, async () => {
   await tap(page, '#list [data-k="cube"]'); await sleep(120); await tap(page, '#list [data-k="push"]'); await sleep(120); await tap(page, '#list [data-k="reveal"]');
   await sleep(200); assert.equal((await state())[2], 'reveal'); await settle();
